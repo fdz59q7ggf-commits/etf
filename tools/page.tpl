@@ -107,7 +107,7 @@ footer a{color:inherit}
 <section class="card"><h2>完整持股</h2>
 <div class="ctrl"><input type="search" id="h-q" placeholder="搜尋股票名稱或代號" aria-label="搜尋持股"><span class="note" style="margin:0" id="h-count"></span></div>
 <div class="scroll tall"><table><thead><tr><th class="num">#</th><th>代號</th><th>股票</th><th class="num">張數</th><th class="num">權重 %</th><th>也被這些 ETF 持有</th></tr></thead><tbody id="holdings"></tbody></table></div></section>
-<section class="card"><h2>報酬與產業分布</h2><p class="note">報酬來自 MoneyDJ，含息；單位為百分比。產業分布為基金投資組合依產業的比例，資料日期見表內。</p><div class="grid2"><div><div class="note" id="perf-t"></div><div class="scroll"><table><thead><tr><th>期間</th><th class="num">市價</th><th class="num">淨值</th></tr></thead><tbody id="perf"></tbody></table></div></div><div><div class="note" id="sect-t"></div><div class="scroll tall"><table><thead><tr><th>產業</th><th class="num">比例 %</th></tr></thead><tbody id="sect"></tbody></table></div></div></div></section>
+<section class="card"><h2>報酬與產業分布</h2><p class="note">報酬來自 MoneyDJ，含息；單位為百分比。產業分布為基金投資組合依產業的比例，資料日期見表內。</p><div class="grid2"><div><div class="note" id="perf-t"></div><div class="scroll"><table><thead><tr><th>期間</th><th class="num">市價</th><th class="num">淨值</th><th class="num">含息年化（淨值）</th></tr></thead><tbody id="perf"></tbody></table></div></div><div><div class="note" id="sect-t"></div><div class="scroll tall"><table><thead><tr><th>產業</th><th class="num">比例 %</th></tr></thead><tbody id="sect"></tbody></table></div></div></div></section>
 <section class="card"><h2>基金資訊：配息與受益人數</h2><p class="note">規模、費用、殖利率、受益人數來自 MoneyDJ；折溢價為最新一日（月均見上方）。</p><div class="grid2"><div><div class="note">配息紀錄</div><div class="scroll tall"><table><thead><tr><th>除息日</th><th>發放日</th><th class="num">配息</th><th class="num">年化配息率 %</th></tr></thead><tbody id="divs"></tbody></table></div></div><div><div class="note">受益人數（月）</div><div class="scroll tall"><table><thead><tr><th>月份</th><th class="num">受益人數</th><th class="num">月增率 %</th><th class="num">規模（億）</th></tr></thead><tbody id="holdn"></tbody></table></div></div></div></section>
 <section class="card"><h2>最近一次成分股調整</h2><div id="chg"></div></section>
 </div>
@@ -119,7 +119,7 @@ footer a{color:inherit}
 <section class="card"><h2>重疊程度</h2><p class="note">數字是「重疊權重」：兩檔都持有的股票，各取較小的權重加總，約等於兩檔有多少比例的錢買一樣的股票。越高代表一起買越沒有分散效果。點格子看明細。</p>
 <div class="scroll"><table class="hm"><thead id="hmhead"></thead><tbody id="heatmap"></tbody></table></div></section>
 <section class="card"><h2>報酬與產業比較</h2><p class="note">淨值報酬（含息，%）。產業欄為各檔比例最高的三個產業，資料日期見各檔基金資訊。</p>
-<div class="scroll"><table><thead><tr><th>ETF</th><th class="num">一年</th><th class="num">三年</th><th class="num">五年</th><th class="num">成立以來</th><th>前三大產業</th></tr></thead><tbody id="cmp-perf"></tbody></table></div></section>
+<div class="scroll"><table><thead><tr><th>ETF</th><th class="num">一年</th><th class="num">三年年化</th><th class="num">五年年化</th><th class="num">成立以來年化</th><th>前三大產業</th></tr></thead><tbody id="cmp-perf"></tbody></table></div></section>
 <section class="card"><h2>兩檔明細</h2>
 <div class="ctrl"><select id="pa" aria-label="第一檔"></select><span>vs</span><select id="pb" aria-label="第二檔"></select><span id="p-sum" class="note" style="margin:0"></span></div>
 <div class="legend"><span><i style="background:var(--accent)"></i><span id="lg-a"></span></span><span><i style="background:var(--accent2)"></i><span id="lg-b"></span></span></div>
@@ -263,8 +263,10 @@ function renderCmp() {
     return rows.filter(r => r.date === d).sort((a, b) => Number(b.pct) - Number(a.pct)).slice(0, 3).map(r => r.sector + ' ' + f2(Number(r.pct)) + '%').join('、'); };
   const pv = v => (v === '' || v == null) ? '—' : f2(Number(v));
   $('cmp-perf').replaceChildren(...S.map(id => { const tr = el('tr'); const n = nav(id);
-    tr.append(el('th', id + ' ' + (META[id] ? META[id].name : '')), el('td', n ? pv(n.p1y) : '—', 'num'), el('td', n ? pv(n.p3y) : '—', 'num'),
-      el('td', n ? pv(n.p5y) : '—', 'num'), el('td', n ? pv(n.since) : '—', 'num'), el('td', topSect(id))); return tr; }));
+    const an = (v, y) => { const x = n ? annualize(n[v], y) : ''; return x === '' ? '—' : f2(x); };
+    const yrs = n ? yearsSinceInception(id, n.date) : 0;
+    tr.append(el('th', id + ' ' + (META[id] ? META[id].name : '')), el('td', n ? pv(n.p1y) : '—', 'num'), el('td', an('p3y', 3), 'num'),
+      el('td', an('p5y', 5), 'num'), el('td', yrs ? an('since', yrs) : '—', 'num'), el('td', topSect(id))); return tr; }));
   if (!st.sel.has(st.pa) || !st.sel.has(st.pb) || st.pa === st.pb) { let best = null; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b).overlap; if (!best || x > best.x) best = {a, b, x}; })); if (best) { st.pa = best.a; st.pb = best.b; } }
   const P = {}; let mx = 0; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b); P[a+'|'+b] = P[b+'|'+a] = x; mx = Math.max(mx, x.overlap); }));
   const hr = el('tr'); hr.append(el('th')); S.forEach(id => hr.append(el('th', id))); $('hmhead').replaceChildren(hr);
@@ -321,6 +323,19 @@ $('s-q').addEventListener('input', () => {
     d.append(hb); return d; }));
 });
 
+// annualized return (%) from a cumulative return (%) over `years`; '' when unknown
+function annualize(v, years) {
+  if (v === '' || v == null || !(years > 0)) return '';
+  return (Math.pow(1 + Number(v) / 100, 1 / years) - 1) * 100;
+}
+// years from the fund's inception date to the NAV date
+function yearsSinceInception(id, asOf) {
+  const info = (DATA.info || []).filter(r => r.etf === id && r.inception).sort((a, b) => a.date < b.date ? 1 : -1)[0];
+  if (!info || !asOf) return 0;
+  const a = new Date(info.inception.replace(/\//g, '-')), b = new Date(asOf);
+  return (b - a) / (365.25 * 864e5);
+}
+
 function renderFund() {
   const id = st.etf;
   const info = (DATA.info || []).filter(r => r.etf === id).sort((a,b) => a.date < b.date ? 1 : -1)[0];
@@ -344,13 +359,16 @@ function renderFund() {
     : [(() => { const tr = el('tr'); const td = el('td', '尚無受益人數資料', 'empty'); td.colSpan = 4; tr.append(td); return tr; })()]));
   // period returns (market price row and NAV row)
   const perfRows = (DATA.perf || []).filter(r => r.etf === id);
-  const PERIODS = [['p1d','一日'],['p1w','一週'],['p1m','一個月'],['p3m','三個月'],['p6m','六個月'],['p1y','一年'],['p3y','三年'],['p5y','五年'],['p10y','十年'],['since','成立以來']];
+  const PERIODS = [['p1d','一日',0],['p1w','一週',0],['p1m','一個月',0],['p3m','三個月',0],['p6m','六個月',0],['p1y','一年',1],['p3y','三年',3],['p5y','五年',5],['p10y','十年',10],['since','成立以來',-1]];
   const mk = perfRows.find(r => r.basis === '市價'), nv = perfRows.find(r => r.basis === '淨值');
   $('perf-t').textContent = perfRows.length ? '資料日期：' + perfRows[0].date : '';
   const pv = v => (v === '' || v == null) ? '—' : f2(Number(v)) + '%';
-  $('perf').replaceChildren(...(perfRows.length ? PERIODS.map(([k, label]) => { const tr = el('tr');
-    tr.append(el('td', label), el('td', mk ? pv(mk[k]) : '—', 'num'), el('td', nv ? pv(nv[k]) : '—', 'num')); return tr; })
-    : [(() => { const tr = el('tr'); const td = el('td', '尚無績效資料', 'empty'); td.colSpan = 3; tr.append(td); return tr; })()]));
+  const yrs = nv ? yearsSinceInception(id, nv.date) : 0;
+  $('perf').replaceChildren(...(perfRows.length ? PERIODS.map(([k, label, y]) => { const tr = el('tr');
+    const years = y < 0 ? yrs : y;
+    const an = years ? annualize(nv ? nv[k] : '', years) : '';
+    tr.append(el('td', label), el('td', mk ? pv(mk[k]) : '—', 'num'), el('td', nv ? pv(nv[k]) : '—', 'num'), el('td', an === '' ? '—' : f2(an) + '%', 'num')); return tr; })
+    : [(() => { const tr = el('tr'); const td = el('td', '尚無績效資料', 'empty'); td.colSpan = 4; tr.append(td); return tr; })()]));
   // industry split of the latest date
   const sect = (DATA.sect || []).filter(r => r.etf === id);
   const sd = sect.length ? sect.map(r => r.date).sort().pop() : '';
