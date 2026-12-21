@@ -213,6 +213,47 @@ def parse_holders(text):
     return out
 
 
+def parse_sectors(text):
+    """Industry split from the 持股分佈(依產業) block: [{'date','sector','pct'}]. Cash rows are kept."""
+    t = squash(text)
+    i = t.find('持股分佈(依產業)')
+    if i < 0:
+        return []
+    block = t[i:]
+    end = block.find('持股明細')
+    if end > 0:
+        block = block[:end]
+    m = re.search(r'資料日期：(\d{4}/\d{1,2}/\d{1,2})', block)
+    if not m:
+        return []
+    date = m.group(1).replace('/', '-')
+    body = block[m.end():]
+    out = []
+    # name, amount (NT$ 萬, two decimals), percentage (two decimals)
+    for name, _amt, pct in re.findall(r'([\u4e00-\u9fffA-Za-z]+?)\s*([\d,]+\.\d{2})\s*(\d+\.\d{2})', body):
+        out.append({'date': date, 'sector': name, 'pct': pct})
+    return out
+
+
+def parse_perf(text):
+    """Period returns from the 報酬 table: market-price row and NAV row."""
+    t = squash(text)
+    rows = []
+    for basis in ('市價', '淨值'):
+        mm = re.search(basis + r'\((\d{1,2}/\d{1,2})\)((?:\s+-?[\d,]+\.\d+){10})', t)
+        if mm:
+            vals = [v.replace(',', '') for v in mm.group(2).split()]
+            rows.append({'basis': basis, 'values': vals})
+    return rows
+
+
+PERF_KEYS = ['p1d', 'p1w', 'p1m', 'p3m', 'p6m', 'p1y', 'p3y', 'p5y', 'p10y', 'since']
+SECT = ROOT / 'data/sectors.csv'
+PERF = ROOT / 'data/perf.csv'
+SECT_FIELDS = ['etf', 'date', 'sector', 'pct']
+PERF_FIELDS = ['etf', 'date', 'basis'] + PERF_KEYS
+
+
 def replace_etf_rows(path, etf, rows, fields):
     """Replace all rows of one ETF in a CSV, keeping the other ETFs."""
     old = list(csv.DictReader(open(path, encoding='utf-8'))) if path.exists() else []
@@ -242,6 +283,18 @@ def update_fund_info(etf, errors):
     except Exception as e:
         errors.append(f'{etf} 基金資訊: {e}')
         return
+    # Industry split and period returns: optional, a failure here must not drop the other fund facts.
+    try:
+        sectors = parse_sectors(fetch_page(etf, 'Basic0007'))
+        perf_rows = parse_perf(fetch_page(etf, 'Basic0008'))
+        perf = [{'etf': etf, 'date': nav['date'], 'basis': r['basis'], **dict(zip(PERF_KEYS, r['values']))}
+                for r in perf_rows if len(r['values']) == 10]
+        if sectors:
+            replace_etf_rows(SECT, etf, [{k: s[k] for k in ('date', 'sector', 'pct')} for s in sectors], SECT_FIELDS)
+        if perf:
+            replace_etf_rows(PERF, etf, [{k: r[k] for k in PERF_FIELDS[1:]} for r in perf], PERF_FIELDS)
+    except Exception as e:
+        errors.append(f'{etf} 產業與績效: {e}')
     info = list(csv.DictReader(open(INFO, encoding='utf-8'))) if INFO.exists() else []
     if not any(r['etf'] == etf and r['date'] == nav['date'] for r in info):
         row = {'date': nav['date'], 'etf': etf, 'nav': nav['nav'], 'price': nav['price'],

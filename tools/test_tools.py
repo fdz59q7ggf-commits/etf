@@ -37,6 +37,20 @@ check('holdings: date', d == '2026-12-21')
 check('holdings: futures typed', any(r['type'] == '期貨' for r in rows))
 check('holdings: stock count', sum(r['type'] == '股票' for r in rows) == 12)
 
+sect = ('<div>持股分佈(依區域) 資料日期：2026/11/30 顏色區域投資金額(台幣)以萬元為單位比例(%) 台灣257,814,677.2099.81 現金490,780.400.19 '
+        '持股分佈(依產業) 資料日期：2026/11/30 顏色產業投資金額(台幣)以萬元為單位比例(%) 半導體業183,061,077.8070.87 '
+        '金融保險22,730,880.308.80 現金490,780.400.19 持股明細 資料日期：2026/12/21</div>')
+sc = u.parse_sectors(sect)
+check('sectors: count and first', len(sc) == 3 and sc[0]['sector'] == '半導體業' and sc[0]['pct'] == '70.87')
+check('sectors: date', sc[0]['date'] == '2026-11-30')
+
+perf = ('<div>項目(單位: %) 一日 一週 一個月 三個月 六個月 一年 三年 五年 十年 成立日 '
+        '市價(12/21) 3.50 7.01 10.30 -16.34 -12.66 52.06 201.06 203.10 609.44 2,004.42 '
+        '淨值(12/21) 3.06 6.88 9.78 -16.70 -12.91 52.41 200.22 202.51 610.60 1,987.84 附註：</div>')
+pr = u.parse_perf(perf)
+check('perf: two rows of 10', len(pr) == 2 and all(len(r['values']) == 10 for r in pr))
+check('perf: since inception nav', pr[1]['basis'] == '淨值' and pr[1]['values'][-1] == '1987.84')
+
 if FAILS:
     print('FAILED:', ', '.join(FAILS))
     sys.exit(1)

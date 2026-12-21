@@ -34,7 +34,8 @@ def main():
         path = ROOT / 'data' / name
         return list(csv.DictReader(open(path, encoding='utf-8'))) if path.exists() else []
     data = json.dumps({'snap': snap, 'etfs': etfs, 'changes': changes,
-                       'info': load('etf_info.csv'), 'div': load('dividends.csv'), 'hold': load('holders.csv')},
+                       'info': load('etf_info.csv'), 'div': load('dividends.csv'), 'hold': load('holders.csv'),
+                       'sect': load('sectors.csv'), 'perf': load('perf.csv')},
                       ensure_ascii=False)
     tpl = (ROOT / 'tools/page.tpl').read_text(encoding='utf-8')
     out = tpl.replace('__DATA__', data).replace('__LATEST__', latest).replace('__STATUS__', status_text(latest))
