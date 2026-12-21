@@ -23,6 +23,7 @@ h1{font-family:"Noto Serif TC",serif;font-weight:400;font-size:26px;margin:0}
 .chip .code{font-weight:700;font-size:17px}
 .chip .nm{font-size:13px}
 .chip .meta{font-size:12px;color:var(--muted)}
+.chip .ann{font-size:14px;font-weight:600;color:var(--accent)}
 .chip .badge{position:absolute;top:8px;right:10px;font-size:11px;padding:0 6px;border-radius:999px;background:var(--soft);color:var(--muted)}
 .chip .chk{position:absolute;top:8px;right:10px;width:18px;height:18px;border-radius:4px;border:1.5px solid var(--muted);display:none}
 body.cmp .chip .badge{display:none}
@@ -118,8 +119,8 @@ footer a{color:inherit}
 <div style="display:flex;flex-direction:column;gap:20px">
 <section class="card"><h2>重疊程度</h2><p class="note">數字是「重疊權重」：兩檔都持有的股票，各取較小的權重加總，約等於兩檔有多少比例的錢買一樣的股票。越高代表一起買越沒有分散效果。點格子看明細。</p>
 <div class="scroll"><table class="hm"><thead id="hmhead"></thead><tbody id="heatmap"></tbody></table></div></section>
-<section class="card"><h2>報酬與產業比較</h2><p class="note">淨值報酬（含息，%）。產業欄為各檔比例最高的三個產業，資料日期見各檔基金資訊。</p>
-<div class="scroll"><table><thead><tr><th>ETF</th><th class="num">一年</th><th class="num">三年年化</th><th class="num">五年年化</th><th class="num">成立以來年化</th><th>前三大產業</th></tr></thead><tbody id="cmp-perf"></tbody></table></div></section>
+<section class="card"><h2>含息年化報酬排行</h2><p class="note">依淨值含息報酬年化計算，預設由高到低排序；點欄位標題可以改排序。產業欄為各檔比例最高的三個產業。</p>
+<div class="scroll"><table><thead id="cmp-head"></thead><tbody id="cmp-perf"></tbody></table></div></section>
 <section class="card"><h2>兩檔明細</h2>
 <div class="ctrl"><select id="pa" aria-label="第一檔"></select><span>vs</span><select id="pb" aria-label="第二檔"></select><span id="p-sum" class="note" style="margin:0"></span></div>
 <div class="legend"><span><i style="background:var(--accent)"></i><span id="lg-a"></span></span><span><i style="background:var(--accent2)"></i><span id="lg-b"></span></span></div>
@@ -173,6 +174,8 @@ const save = () => { const p = new URLSearchParams(); p.set('mode', st.mode); if
 // chips
 IDS.forEach(id => { const e = META[id]; const b = el('button', null, 'chip'); b.dataset.id = id;
   b.append(el('span', id, 'code'), el('span', e.name, 'nm'), el('span', e.style + '・' + H[id].length + ' 檔・' + dates[id].length + ' 期', 'meta'), el('span', null, 'chk'));
+  const a3 = annRet(id, 'y3');
+  b.append(el('span', a3 == null ? '含息年化 —' : '含息年化 3 年 ' + f2(a3) + '%', 'ann'));
   if (dates[id].length > 1) b.append(el('span', '有異動', 'badge'));
   b.addEventListener('click', () => {
     if (st.mode === 'single') st.etf = id;
@@ -256,17 +259,27 @@ $('t-prev').addEventListener('change', drawTrack); $('t-only').addEventListener(
 // ---------- compare ----------
 function renderCmp() {
   const S = IDS.filter(id => st.sel.has(id));
-  // returns and top industries for each selected ETF
-  const nav = id => (DATA.perf || []).find(r => r.etf === id && r.basis === '淨值');
+  // annualized-return ranking with sortable columns
   const topSect = id => { const rows = (DATA.sect || []).filter(r => r.etf === id); if (!rows.length) return '—';
     const d = rows.map(r => r.date).sort().pop();
     return rows.filter(r => r.date === d).sort((a, b) => Number(b.pct) - Number(a.pct)).slice(0, 3).map(r => r.sector + ' ' + f2(Number(r.pct)) + '%').join('、'); };
-  const pv = v => (v === '' || v == null) ? '—' : f2(Number(v));
-  $('cmp-perf').replaceChildren(...S.map(id => { const tr = el('tr'); const n = nav(id);
-    const an = (v, y) => { const x = n ? annualize(n[v], y) : ''; return x === '' ? '—' : f2(x); };
-    const yrs = n ? yearsSinceInception(id, n.date) : 0;
-    tr.append(el('th', id + ' ' + (META[id] ? META[id].name : '')), el('td', n ? pv(n.p1y) : '—', 'num'), el('td', an('p3y', 3), 'num'),
-      el('td', an('p5y', 5), 'num'), el('td', yrs ? an('since', yrs) : '—', 'num'), el('td', topSect(id))); return tr; }));
+  const COLS = [['y1', '一年'], ['y3', '三年年化'], ['y5', '五年年化'], ['since', '成立以來年化']];
+  if (!st.cmpSort) st.cmpSort = {k: 'y3', d: -1};
+  const rows = S.map(id => ({id, vals: Object.fromEntries(COLS.map(([k]) => [k, annRet(id, k)]))}));
+  const sortKey = st.cmpSort.k, dir = st.cmpSort.d;
+  rows.sort((a, b) => { const x = a.vals[sortKey], y = b.vals[sortKey];
+    if (x == null && y == null) return a.id < b.id ? -1 : 1; if (x == null) return 1; if (y == null) return -1; return (x - y) * dir; });
+  const head = el('tr'); head.append(el('th', '排名'), el('th', 'ETF'));
+  COLS.forEach(([k, label]) => { const b = el('button', label + (sortKey === k ? (dir < 0 ? ' ▼' : ' ▲') : ''));
+    b.type = 'button'; b.addEventListener('click', () => { st.cmpSort = {k, d: st.cmpSort.k === k ? -st.cmpSort.d : -1}; renderCmp(); });
+    const th = el('th', null, 'num'); th.setAttribute('aria-sort', sortKey === k ? (dir < 0 ? 'descending' : 'ascending') : 'none'); th.append(b); head.append(th); });
+  head.append(el('th', '前三大產業'));
+  $('cmp-head').replaceChildren(head);
+  $('cmp-perf').replaceChildren(...rows.map((r, i) => { const tr = el('tr');
+    const f = v => v == null ? '—' : f2(v) + '%';
+    tr.append(el('td', String(i + 1), 'num'), el('th', r.id + ' ' + (META[r.id] ? META[r.id].name : '')));
+    COLS.forEach(([k]) => tr.append(el('td', f(r.vals[k]), 'num')));
+    tr.append(el('td', topSect(r.id))); return tr; }));
   if (!st.sel.has(st.pa) || !st.sel.has(st.pb) || st.pa === st.pb) { let best = null; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b).overlap; if (!best || x > best.x) best = {a, b, x}; })); if (best) { st.pa = best.a; st.pb = best.b; } }
   const P = {}; let mx = 0; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b); P[a+'|'+b] = P[b+'|'+a] = x; mx = Math.max(mx, x.overlap); }));
   const hr = el('tr'); hr.append(el('th')); S.forEach(id => hr.append(el('th', id))); $('hmhead').replaceChildren(hr);
@@ -336,6 +349,15 @@ function yearsSinceInception(id, asOf) {
   return (b - a) / (365.25 * 864e5);
 }
 
+// annualized total return (%) of one ETF for a key: y1, y3, y5, since
+function annRet(id, key) {
+  const nv = (DATA.perf || []).find(r => r.etf === id && r.basis === '淨值');
+  if (!nv) return null;
+  const spec = {y1: ['p1y', 1], y3: ['p3y', 3], y5: ['p5y', 5], since: ['since', yearsSinceInception(id, nv.date)]}[key];
+  const x = annualize(nv[spec[0]], spec[1]);
+  return x === '' ? null : x;
+}
+
 function renderFund() {
   const id = st.etf;
   const info = (DATA.info || []).filter(r => r.etf === id).sort((a,b) => a.date < b.date ? 1 : -1)[0];
@@ -343,7 +365,10 @@ function renderFund() {
   const hold = (DATA.hold || []).filter(r => r.etf === id).sort((a,b) => a.month < b.month ? 1 : -1);
   const pct = v => (v === '' || v == null) ? '—' : f2(Number(v)) + '%';
   if (info) {
+    const a3 = annRet(id, 'y3'), as = annRet(id, 'since');
     $('kpis2').replaceChildren(
+      kpi('含息年化報酬（3 年）', a3 == null ? '—' : f2(a3) + '%', '年化，含配息'),
+      kpi('含息年化報酬（成立以來）', as == null ? '—' : f2(as) + '%', '年化，含配息'),
       kpi('基金規模', info.aum ? (Number(info.aum) / 100).toLocaleString('zh-TW', {maximumFractionDigits: 1}) + ' 億' : '—', '截至 ' + (info.holders_month || info.date)),
       kpi('折溢價（最新）', pct(info.premium), '月均 ' + pct(info.premium_avg)),
       kpi('殖利率', pct(info.yield), '依近期配息'),
