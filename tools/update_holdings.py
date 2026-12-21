@@ -3,14 +3,18 @@
 A (etf, date) pair that is already stored is skipped, so re-running is safe.
 """
 import csv
+import datetime
+import json
 import re
 import sys
+from zoneinfo import ZoneInfo
 import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SNAP = ROOT / 'data/snapshots.csv'
+STATUS = ROOT / 'data/status.json'
 ETFS = ['0050', '0056', '00878', '00919', '00929', '00981A']
 FIELDS = ['date', 'etf', 'code', 'name', 'type', 'shares', 'weight']
 UA = 'Mozilla/5.0 (compatible; etf-holdings-tracker/1.0)'
@@ -100,6 +104,12 @@ def parse(etf, text):
     return date, rows
 
 
+def write_status(errors):
+    """Record when the last check ran and what failed; the page shows this."""
+    now = datetime.datetime.now(ZoneInfo('Asia/Taipei')).strftime('%Y-%m-%d %H:%M')
+    STATUS.write_text(json.dumps({'checked_at': now, 'errors': errors}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+
+
 def main():
     existing = list(csv.DictReader(open(SNAP, encoding='utf-8')))
     have = {(r['etf'], r['date']) for r in existing}
@@ -123,8 +133,9 @@ def main():
     print(f'appended {len(new)} rows')
     for e in errors:
         print('ERROR', e, file=sys.stderr)
-    if ok == 0:
-        sys.exit(1)
+    write_status(errors)
+    if errors:
+        sys.exit(1)  # the job turns red so a failure is never silent
 
 
 if __name__ == '__main__':

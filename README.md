@@ -12,10 +12,12 @@
 
 ## 自動更新
 
-`.github/workflows/update.yml` 每個交易日（台北時間 15:40）執行：
+`.github/workflows/update.yml` 每個交易日台北時間 15:40 與 18:00 各執行一次（第二次補抓晚更新的資料）：
 
 1. `tools/update_holdings.py`：從 MoneyDJ 抓六檔 ETF 最新持股，新的一期附加到 `data/snapshots.csv`（同一檔同一天已存在就略過）
 2. `tools/build_page.py`：用 `tools/page.tpl` 與 `data/*.csv` 重新產生 `index.html`
 3. 有變動才 commit 並 push，GitHub Pages 自動上線
 
 換股名單（`data/changes.csv`）仍需人工補上。手動執行：GitHub 的 Actions 頁面選「每日更新 ETF 持股」→ Run workflow。
+
+抓取失敗時：排程會變紅、自動開一則「ETF 持股抓取失敗」Issue，網頁保留上一期資料並顯示警告。`data/status.json` 記錄最後檢查時間與失敗項目，網頁顯示在標題下方；超過 4 天沒有新資料也會顯示警告。

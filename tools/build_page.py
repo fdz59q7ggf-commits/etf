@@ -1,8 +1,25 @@
 """Build index.html from tools/page.tpl and data/*.csv."""
-import csv, json
+import csv, datetime, json
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def status_text(latest):
+    """Last-check line, plus warnings for failures and for data older than 4 days."""
+    path = ROOT / 'data/status.json'
+    if not path.exists():
+        return '尚未檢查'
+    st = json.loads(path.read_text(encoding='utf-8'))
+    parts = [f"最後檢查：{st['checked_at']}"]
+    today = datetime.datetime.now(ZoneInfo('Asia/Taipei')).date()
+    age = (today - datetime.date.fromisoformat(latest.replace('/', '-'))).days
+    if age > 4:
+        parts.append(f'⚠ 資料已 {age} 天沒有更新，請確認')
+    if st.get('errors'):
+        parts.append('⚠ 本次有 ' + str(len(st['errors'])) + ' 檔抓取失敗，顯示的是上一期資料')
+    return '；'.join(parts)
 
 
 def main():
@@ -15,7 +32,7 @@ def main():
     latest = max(r['date'] for r in snap).replace('-', '/')
     data = json.dumps({'snap': snap, 'etfs': etfs, 'changes': changes}, ensure_ascii=False)
     tpl = (ROOT / 'tools/page.tpl').read_text(encoding='utf-8')
-    out = tpl.replace('__DATA__', data).replace('__LATEST__', latest)
+    out = tpl.replace('__DATA__', data).replace('__LATEST__', latest).replace('__STATUS__', status_text(latest))
     (ROOT / 'index.html').write_text(out, encoding='utf-8')
     print('built index.html, latest date', latest)
 
