@@ -21,3 +21,7 @@
 換股名單（`data/changes.csv`）仍需人工補上。手動執行：GitHub 的 Actions 頁面選「每日更新 ETF 持股」→ Run workflow。
 
 抓取失敗時：排程會變紅、自動開一則「ETF 持股抓取失敗」Issue，網頁保留上一期資料並顯示警告。`data/status.json` 記錄最後檢查時間與失敗項目，網頁顯示在標題下方；超過 4 天沒有新資料也會顯示警告。
+
+## 基金資訊（每日自動）
+
+同一次排程也從 MoneyDJ 抓：規模、折溢價、殖利率、經理費與總管理費用、成立日、受益人數（月）、配息紀錄。存在 `data/etf_info.csv`（每日一列）、`data/dividends.csv`、`data/holders.csv`。

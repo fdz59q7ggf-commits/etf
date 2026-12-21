@@ -93,6 +93,7 @@ footer a{color:inherit}
 <main id="v-single">
 <div style="display:flex;flex-direction:column;gap:20px">
 <div class="kpis" id="kpis"></div>
+<div class="kpis" id="kpis2"></div>
 <div class="grid2">
 <section class="card"><h2>權重最高的 15 檔</h2><p class="note" id="hb-note"></p><div class="hbars" id="hbars"></div></section>
 <section class="card"><h2>持股異動追蹤</h2>
@@ -105,6 +106,7 @@ footer a{color:inherit}
 <section class="card"><h2>完整持股</h2>
 <div class="ctrl"><input type="search" id="h-q" placeholder="搜尋股票名稱或代號" aria-label="搜尋持股"><span class="note" style="margin:0" id="h-count"></span></div>
 <div class="scroll tall"><table><thead><tr><th class="num">#</th><th>代號</th><th>股票</th><th class="num">張數</th><th class="num">權重 %</th><th>也被這些 ETF 持有</th></tr></thead><tbody id="holdings"></tbody></table></div></section>
+<section class="card"><h2>基金資訊：配息與受益人數</h2><p class="note">規模、費用、殖利率、受益人數來自 MoneyDJ；折溢價為最新一日（月均見上方）。</p><div class="grid2"><div><div class="note">配息紀錄</div><div class="scroll tall"><table><thead><tr><th>除息日</th><th>發放日</th><th class="num">配息</th><th class="num">年化配息率 %</th></tr></thead><tbody id="divs"></tbody></table></div></div><div><div class="note">受益人數（月）</div><div class="scroll tall"><table><thead><tr><th>月份</th><th class="num">受益人數</th><th class="num">月增率 %</th><th class="num">規模（億）</th></tr></thead><tbody id="holdn"></tbody></table></div></div></div></section>
 <section class="card"><h2>最近一次成分股調整</h2><div id="chg"></div></section>
 </div>
 </main>
@@ -199,7 +201,7 @@ function renderSingle() {
   const ds = dates[id].slice(0, -1).reverse();
   $('t-prev').replaceChildren(...(ds.length ? ds.map(d => new Option(d, d)) : [new Option('（尚無前期）', '')]));
   $('t-prev').disabled = !ds.length; $('t-latest').textContent = '最新 ' + latestOf(id);
-  drawTrack(); drawHoldings(); drawChg();
+  drawTrack(); drawHoldings(); drawChg(); renderFund();
 }
 function compare(id, prevD) {
   const P = new Map(snapOf(id, prevD).map(r => [r.code, r])), L = new Map(snapOf(id, latestOf(id)).map(r => [r.code, r]));
@@ -302,6 +304,29 @@ $('s-q').addEventListener('input', () => {
     const hb = el('div', null, 'hbars'); h.list.sort((a,b) => b.w - a.w).forEach(x => { const r = el('div', null, 'hb'); const t = el('div', null, 'trk'); const f = el('div', null, 'fill'); f.style.width = (x.w / mx * 100) + '%'; t.append(f); r.append(el('div', x.etf, 'lab'), t, el('div', f2(x.w) + '%', 'val')); hb.append(r); });
     d.append(hb); return d; }));
 });
+
+function renderFund() {
+  const id = st.etf;
+  const info = (DATA.info || []).filter(r => r.etf === id).sort((a,b) => a.date < b.date ? 1 : -1)[0];
+  const divs = (DATA.div || []).filter(r => r.etf === id).sort((a,b) => a.ex_date < b.ex_date ? 1 : -1);
+  const hold = (DATA.hold || []).filter(r => r.etf === id).sort((a,b) => a.month < b.month ? 1 : -1);
+  const pct = v => (v === '' || v == null) ? '—' : f2(Number(v)) + '%';
+  if (info) {
+    $('kpis2').replaceChildren(
+      kpi('基金規模', info.aum ? (Number(info.aum) / 100).toLocaleString('zh-TW', {maximumFractionDigits: 1}) + ' 億' : '—', '截至 ' + (info.holders_month || info.date)),
+      kpi('折溢價（最新）', pct(info.premium), '月均 ' + pct(info.premium_avg)),
+      kpi('殖利率', pct(info.yield), '依近期配息'),
+      kpi('總管理費用', pct(info.total_fee), '經理費 ' + pct(info.mgmt_fee)),
+      kpi('受益人數', info.holders ? Number(info.holders).toLocaleString('zh-TW') : '—', info.holders_month || ''),
+      kpi('成立日', info.inception || '—', '上市 ' + (info.listed || '—')));
+  } else { $('kpis2').replaceChildren(); }
+  $('divs').replaceChildren(...(divs.length ? divs.map(d => { const tr = el('tr');
+    tr.append(el('td', d.ex_date), el('td', d.pay_date), el('td', Number(d.amount).toFixed(4), 'num'), el('td', pct(d.annual_yield), 'num')); return tr; })
+    : [(() => { const tr = el('tr'); const td = el('td', '尚無配息資料', 'empty'); td.colSpan = 4; tr.append(td); return tr; })()]));
+  $('holdn').replaceChildren(...(hold.length ? hold.map(h => { const tr = el('tr');
+    tr.append(el('td', h.month), el('td', Number(h.holders).toLocaleString('zh-TW'), 'num'), el('td', pct(h.growth), 'num'), el('td', (Number(h.aum_mn) / 100).toLocaleString('zh-TW', {maximumFractionDigits: 1}), 'num')); return tr; })
+    : [(() => { const tr = el('tr'); const td = el('td', '尚無受益人數資料', 'empty'); td.colSpan = 4; tr.append(td); return tr; })()]));
+}
 
 // ---------- render ----------
 function render() {

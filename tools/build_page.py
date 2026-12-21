@@ -30,7 +30,12 @@ def main():
     etfs = list(csv.DictReader(open(ROOT / 'data/etfs.csv', encoding='utf-8')))
     changes = list(csv.DictReader(open(ROOT / 'data/changes.csv', encoding='utf-8')))
     latest = max(r['date'] for r in snap).replace('-', '/')
-    data = json.dumps({'snap': snap, 'etfs': etfs, 'changes': changes}, ensure_ascii=False)
+    def load(name):
+        path = ROOT / 'data' / name
+        return list(csv.DictReader(open(path, encoding='utf-8'))) if path.exists() else []
+    data = json.dumps({'snap': snap, 'etfs': etfs, 'changes': changes,
+                       'info': load('etf_info.csv'), 'div': load('dividends.csv'), 'hold': load('holders.csv')},
+                      ensure_ascii=False)
     tpl = (ROOT / 'tools/page.tpl').read_text(encoding='utf-8')
     out = tpl.replace('__DATA__', data).replace('__LATEST__', latest).replace('__STATUS__', status_text(latest))
     (ROOT / 'index.html').write_text(out, encoding='utf-8')
