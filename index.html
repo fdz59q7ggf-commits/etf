@@ -118,6 +118,8 @@ footer a{color:inherit}
 <div style="display:flex;flex-direction:column;gap:20px">
 <section class="card"><h2>重疊程度</h2><p class="note">數字是「重疊權重」：兩檔都持有的股票，各取較小的權重加總，約等於兩檔有多少比例的錢買一樣的股票。越高代表一起買越沒有分散效果。點格子看明細。</p>
 <div class="scroll"><table class="hm"><thead id="hmhead"></thead><tbody id="heatmap"></tbody></table></div></section>
+<section class="card"><h2>報酬與產業比較</h2><p class="note">淨值報酬（含息，%）。產業欄為各檔比例最高的三個產業，資料日期見各檔基金資訊。</p>
+<div class="scroll"><table><thead><tr><th>ETF</th><th class="num">一年</th><th class="num">三年</th><th class="num">五年</th><th class="num">成立以來</th><th>前三大產業</th></tr></thead><tbody id="cmp-perf"></tbody></table></div></section>
 <section class="card"><h2>兩檔明細</h2>
 <div class="ctrl"><select id="pa" aria-label="第一檔"></select><span>vs</span><select id="pb" aria-label="第二檔"></select><span id="p-sum" class="note" style="margin:0"></span></div>
 <div class="legend"><span><i style="background:var(--accent)"></i><span id="lg-a"></span></span><span><i style="background:var(--accent2)"></i><span id="lg-b"></span></span></div>
@@ -254,6 +256,15 @@ $('t-prev').addEventListener('change', drawTrack); $('t-only').addEventListener(
 // ---------- compare ----------
 function renderCmp() {
   const S = IDS.filter(id => st.sel.has(id));
+  // returns and top industries for each selected ETF
+  const nav = id => (DATA.perf || []).find(r => r.etf === id && r.basis === '淨值');
+  const topSect = id => { const rows = (DATA.sect || []).filter(r => r.etf === id); if (!rows.length) return '—';
+    const d = rows.map(r => r.date).sort().pop();
+    return rows.filter(r => r.date === d).sort((a, b) => Number(b.pct) - Number(a.pct)).slice(0, 3).map(r => r.sector + ' ' + f2(Number(r.pct)) + '%').join('、'); };
+  const pv = v => (v === '' || v == null) ? '—' : f2(Number(v));
+  $('cmp-perf').replaceChildren(...S.map(id => { const tr = el('tr'); const n = nav(id);
+    tr.append(el('th', id + ' ' + (META[id] ? META[id].name : '')), el('td', n ? pv(n.p1y) : '—', 'num'), el('td', n ? pv(n.p3y) : '—', 'num'),
+      el('td', n ? pv(n.p5y) : '—', 'num'), el('td', n ? pv(n.since) : '—', 'num'), el('td', topSect(id))); return tr; }));
   if (!st.sel.has(st.pa) || !st.sel.has(st.pb) || st.pa === st.pb) { let best = null; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b).overlap; if (!best || x > best.x) best = {a, b, x}; })); if (best) { st.pa = best.a; st.pb = best.b; } }
   const P = {}; let mx = 0; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b); P[a+'|'+b] = P[b+'|'+a] = x; mx = Math.max(mx, x.overlap); }));
   const hr = el('tr'); hr.append(el('th')); S.forEach(id => hr.append(el('th', id))); $('hmhead').replaceChildren(hr);
