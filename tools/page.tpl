@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台股 ETF 成分股追蹤</title>
+<style>
+:root{--fg:#1f1e1c;--muted:#6b6862;--bg:#f6f5f0;--panel:#fff;--line:#e6e3da;--ok:#2f7d4f;--bad:#b3372f;--accent:#c96442;--accent2:#3b6ea8;--new:#2f62a8;--soft:#f1efe8}
+@media (prefers-color-scheme:dark){:root{--fg:#ecebe6;--muted:#a19f97;--bg:#1a1917;--panel:#252422;--line:#3a3935;--ok:#6cc08b;--bad:#ec7a70;--accent:#e08a6b;--accent2:#7fa8e6;--new:#7fa8e6;--soft:#2e2d2a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:20px}
+h1{font-family:"Noto Serif TC",serif;font-weight:400;font-size:26px;margin:0}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.modes{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:var(--panel);padding:3px;gap:2px}
+.modes button{font:inherit;font-size:14px;border:0;background:none;color:var(--fg);padding:6px 16px;border-radius:999px;cursor:pointer}
+.modes button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.chip{font:inherit;text-align:left;cursor:pointer;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--fg);display:flex;flex-direction:column;gap:2px;position:relative}
+.chip:hover{border-color:var(--muted)}
+.chip:focus-visible{outline:2px solid var(--accent2);outline-offset:2px}
+.chip[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.chip .code{font-weight:700;font-size:17px}
+.chip .nm{font-size:13px}
+.chip .meta{font-size:12px;color:var(--muted)}
+.chip .badge{position:absolute;top:8px;right:10px;font-size:11px;padding:0 6px;border-radius:999px;background:var(--soft);color:var(--muted)}
+.chip .chk{position:absolute;top:8px;right:10px;width:18px;height:18px;border-radius:4px;border:1.5px solid var(--muted);display:none}
+body.cmp .chip .badge{display:none}
+body.cmp .chip .chk{display:block}
+body.cmp .chip[aria-pressed="true"] .chk{background:var(--accent);border-color:var(--accent)}
+.hint{font-size:13px;color:var(--muted);margin:-8px 0 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.card h2{font-size:17px;font-weight:600;margin:0 0 4px}
+.note{color:var(--muted);font-size:13px;margin:0 0 12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font-family:"Noto Serif TC",serif;font-size:24px;line-height:1.2;margin-top:2px}
+.kpi .s{font-size:12px;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.scroll{overflow-x:auto}
+.tall{max-height:520px;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.num{text-align:right;white-space:nowrap}
+.bar{display:inline-block;height:8px;border-radius:2px;vertical-align:middle;margin-right:6px;background:var(--accent)}
+.bar.b2{background:var(--accent2)}
+.tag{display:inline-block;font-size:12px;padding:0 6px;border-radius:999px;margin-left:6px;border:1px solid currentColor;white-space:nowrap}
+.add{color:var(--ok)}.del{color:var(--bad)}.newc{color:var(--new)}
+.ctrl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:14px}
+select,input[type=search]{font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
+input[type=search]{min-width:200px}
+.hbars{display:flex;flex-direction:column;gap:4px}
+.hb{display:grid;grid-template-columns:88px minmax(0,1fr) 52px;align-items:center;gap:8px;font-size:13px}
+.hb .lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hb .trk{height:14px;background:var(--soft);border-radius:3px;overflow:hidden}
+.hb .fill{height:100%;background:var(--accent);border-radius:3px}
+.hb .fill.other{background:var(--muted);opacity:.5}
+.hb .val{text-align:right;font-variant-numeric:tabular-nums}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:13px}
+.stat b{font-size:17px;margin-left:4px}
+.empty{color:var(--muted);padding:16px 8px}
+.hm td{text-align:center;border:1px solid var(--line);min-width:70px;padding:8px;cursor:pointer}
+.hm td.self{cursor:default;color:var(--muted)}
+.hm td.sel{outline:2px solid var(--fg);outline-offset:-2px}
+.hm th{text-align:center;position:static}
+.big{font-weight:600}.small{display:block;font-size:12px;color:var(--muted)}
+.list{font-size:13px}
+.pills{display:flex;flex-wrap:wrap;gap:6px}
+.pill{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--soft)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+[hidden]{display:none!important}
+footer{font-size:12px;color:var(--muted);line-height:1.8}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>台股 ETF 成分股追蹤</h1>
+<p class="sub">最新持股：__LATEST__。點下方卡片選 ETF；切到「多檔比較」可以勾選多檔一起比。</p>
+</header>
+
+<div><div class="modes" role="group" aria-label="檢視模式"><button id="m-single" aria-pressed="true">單檔檢視</button><button id="m-cmp" aria-pressed="false">多檔比較</button></div></div>
+<div class="chips" id="chips"></div>
+<p class="hint" id="hint"></p>
+
+<!-- 單檔 -->
+<main id="v-single">
+<div style="display:flex;flex-direction:column;gap:20px">
+<div class="kpis" id="kpis"></div>
+<div class="grid2">
+<section class="card"><h2>權重最高的 15 檔</h2><p class="note" id="hb-note"></p><div class="hbars" id="hbars"></div></section>
+<section class="card"><h2>持股異動追蹤</h2>
+<p class="note">用張數比較兩期快照：增加＝加碼、減少＝減碼；前期沒有＝新進、最新一期沒有或只剩 0＝刪除。權重變動可能只是股價漲跌。</p>
+<div class="ctrl"><label>和 <select id="t-prev" aria-label="比較的前期日期"></select> 比</label><span id="t-latest" class="note" style="margin:0"></span><label><input type="checkbox" id="t-only" checked> 只看有變動</label></div>
+<div class="stats" id="t-stats"></div>
+<div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">前期張</th><th class="num">最新張</th><th class="num">變動</th><th class="num">權重 %</th><th></th></tr></thead><tbody id="track"></tbody></table></div>
+</section>
+</div>
+<section class="card"><h2>完整持股</h2>
+<div class="ctrl"><input type="search" id="h-q" placeholder="搜尋股票名稱或代號" aria-label="搜尋持股"><span class="note" style="margin:0" id="h-count"></span></div>
+<div class="scroll tall"><table><thead><tr><th class="num">#</th><th>代號</th><th>股票</th><th class="num">張數</th><th class="num">權重 %</th><th>也被這些 ETF 持有</th></tr></thead><tbody id="holdings"></tbody></table></div></section>
+<section class="card"><h2>最近一次成分股調整</h2><div id="chg"></div></section>
+</div>
+</main>
+
+<!-- 比較 -->
+<main id="v-cmp" hidden>
+<div style="display:flex;flex-direction:column;gap:20px">
+<section class="card"><h2>重疊程度</h2><p class="note">數字是「重疊權重」：兩檔都持有的股票，各取較小的權重加總，約等於兩檔有多少比例的錢買一樣的股票。越高代表一起買越沒有分散效果。點格子看明細。</p>
+<div class="scroll"><table class="hm"><thead id="hmhead"></thead><tbody id="heatmap"></tbody></table></div></section>
+<section class="card"><h2>兩檔明細</h2>
+<div class="ctrl"><select id="pa" aria-label="第一檔"></select><span>vs</span><select id="pb" aria-label="第二檔"></select><span id="p-sum" class="note" style="margin:0"></span></div>
+<div class="legend"><span><i style="background:var(--accent)"></i><span id="lg-a"></span></span><span><i style="background:var(--accent2)"></i><span id="lg-b"></span></span></div>
+<div class="scroll tall"><table><thead><tr><th>共同持股</th><th>權重比較</th><th class="num" id="th-a"></th><th class="num" id="th-b"></th></tr></thead><tbody id="pair"></tbody></table></div>
+<div class="grid2" style="margin-top:14px"><div><div class="note" id="only-a-t"></div><div class="pills" id="only-a"></div></div><div><div class="note" id="only-b-t"></div><div class="pills" id="only-b"></div></div></div>
+</section>
+<section class="card"><h2>個股查詢：哪些 ETF 持有它？</h2>
+<div class="ctrl"><input type="search" id="s-q" placeholder="例如：台積電、2382" aria-label="查詢個股" list="s-list"><datalist id="s-list"></datalist></div>
+<div id="s-res" class="note">輸入股票名稱或代號。</div></section>
+<section class="card"><h2>共同持股排行</h2><p class="note">勾選的 ETF 中，被至少 2 檔同時持有的股票。</p>
+<div class="scroll tall"><table><thead id="cmhead"></thead><tbody id="common"></tbody></table></div></section>
+</div>
+</main>
+
+<footer>
+<div>持股來源：MoneyDJ 全部持股（<a href="https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=0050.TW">0050</a>、<a href="https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=0056.TW">0056</a>、<a href="https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00878.TW">00878</a>、<a href="https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00919.TW">00919</a>、<a href="https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00929.TW">00929</a>、<a href="https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00981A.TW">00981A</a>），皆為最新一期；00981A 的 12/14、12/18 取自自建追蹤表。</div>
+<div>換股來源：<a href="https://www.managertoday.com.tw/articles/view/72307">經理人 2026/12/04</a>、<a href="https://ec.ltn.com.tw/article/breakingnews/5674792">自由時報 2026/12/16</a>、<a href="https://www.businesstoday.com.tw/article/category/183013/post/202606270004/">今周刊 2026/06/27</a>。</div>
+<div>收盤後公開快照，非盤中即時持股；期貨部位不列入權重排行與重疊。第三方網站數字可能與投信官網有時間差，以投信公告為準。本頁為資料整理，不構成投資建議。</div>
+</footer>
+</div>
+<script>
+(() => {
+const DATA = __DATA__;
+const $ = id => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const IDS = DATA.etfs.map(e => e.etf);
+const META = {}; DATA.etfs.forEach(e => META[e.etf] = e);
+const CHG = {}; DATA.changes.forEach(c => CHG[c.etf] = c);
+const dates = {}; IDS.forEach(id => dates[id] = [...new Set(DATA.snap.filter(r => r.etf === id).map(r => r.date))].sort());
+const latestOf = id => dates[id][dates[id].length - 1];
+const snapOf = (id, d) => DATA.snap.filter(r => r.etf === id && r.date === d);
+const lots = r => r.type === '期貨' ? r.shares : r.shares / 1000;
+const f2 = v => v.toFixed(2);
+const fz = v => v.toLocaleString('zh-TW', {maximumFractionDigits: 3});
+const H = {}; const by = {};
+IDS.forEach(id => { H[id] = snapOf(id, latestOf(id)).filter(r => r.type === '股票' && r.weight > 0).sort((a,b) => b.weight - a.weight).map((r,i) => ({...r, w: r.weight, rank: i + 1})); by[id] = new Map(H[id].map(r => [r.code, r])); });
+const holders = new Map(); IDS.forEach(id => H[id].forEach(r => { if (!holders.has(r.code)) holders.set(r.code, {code: r.code, name: r.name, list: []}); holders.get(r.code).list.push({etf: id, w: r.w}); }));
+const has = (text, code, name) => !!text && (text.includes('(' + code + ')') || text.split(/[、（）()]/).map(s => s.trim()).includes(name));
+const overlap = (a, b) => { let c = 0, ov = 0; const common = [];
+  by[a].forEach((ra, code) => { const rb = by[b].get(code); if (rb) { c++; ov += Math.min(ra.w, rb.w); common.push({code, name: ra.name, wa: ra.w, wb: rb.w}); } });
+  return {common: c, overlap: ov, rows: common}; };
+
+// state
+const st = {mode: 'single', etf: '0050', sel: new Set(IDS), pa: '0056', pb: '00878'};
+(() => { const p = new URLSearchParams(location.hash.slice(1));
+  if (p.get('mode') === 'cmp') st.mode = 'cmp';
+  if (IDS.includes(p.get('etf'))) st.etf = p.get('etf');
+  if (p.get('sel')) { const s = p.get('sel').split(',').filter(x => IDS.includes(x)); if (s.length >= 2) st.sel = new Set(s); } })();
+const save = () => { const p = new URLSearchParams(); p.set('mode', st.mode); if (st.mode === 'single') p.set('etf', st.etf); else p.set('sel', [...st.sel].join(',')); history.replaceState(null, '', '#' + p); };
+
+// chips
+IDS.forEach(id => { const e = META[id]; const b = el('button', null, 'chip'); b.dataset.id = id;
+  b.append(el('span', id, 'code'), el('span', e.name, 'nm'), el('span', e.style + '・' + H[id].length + ' 檔・' + dates[id].length + ' 期', 'meta'), el('span', null, 'chk'));
+  if (dates[id].length > 1) b.append(el('span', '有異動', 'badge'));
+  b.addEventListener('click', () => {
+    if (st.mode === 'single') st.etf = id;
+    else { if (st.sel.has(id)) { if (st.sel.size > 2) st.sel.delete(id); } else st.sel.add(id); }
+    render(); });
+  $('chips').append(b); });
+
+$('m-single').addEventListener('click', () => { st.mode = 'single'; render(); });
+$('m-cmp').addEventListener('click', () => { st.mode = 'cmp'; render(); });
+
+// ---------- single ----------
+function kpi(l, v, s) { const d = el('div', null, 'kpi'); d.append(el('div', l, 'l'), el('div', v, 'v')); if (s) d.append(el('div', s, 's')); return d; }
+function renderSingle() {
+  const id = st.etf, e = META[id], h = H[id];
+  const top10 = h.slice(0,10).reduce((s,r) => s + r.w, 0);
+  let best = null; IDS.forEach(o => { if (o === id) return; const x = overlap(id, o); if (!best || x.overlap > best.overlap) best = {...x, o}; });
+  const c = CHG[id];
+  $('kpis').replaceChildren(
+    kpi('持股檔數', h.length + ' 檔', e.index),
+    kpi('最大持股', h[0].name, '權重 ' + f2(h[0].w) + '%'),
+    kpi('前十大合計', f2(top10) + '%', top10 > 60 ? '集中度高' : top10 > 45 ? '集中度中等' : '分散'),
+    kpi('最像哪一檔', best.o, '重疊權重 ' + f2(best.overlap) + '%'),
+    kpi('最近換股', c ? (c.effective === '—' ? '主動調整' : c.effective) : '—', c ? c.review : ''));
+  // bars
+  const top = h.slice(0, 15); const rest = h.slice(15).reduce((s,r) => s + r.w, 0); const mx = Math.max(top[0].w, rest);
+  $('hb-note').textContent = '其餘 ' + Math.max(0, h.length - 15) + ' 檔合計 ' + f2(rest) + '%。';
+  const mk = (lab, w, other) => { const d = el('div', null, 'hb'); const t = el('div', null, 'trk'); const f = el('div', null, 'fill' + (other ? ' other' : '')); f.style.width = (w / mx * 100) + '%'; t.append(f); d.append(el('div', lab, 'lab'), t, el('div', f2(w) + '%', 'val')); d.title = lab + ' ' + f2(w) + '%'; return d; };
+  $('hbars').replaceChildren(...top.map(r => mk(r.name, r.w)), ...(rest > 0 ? [mk('其他', rest, true)] : []));
+  // track prev
+  const ds = dates[id].slice(0, -1).reverse();
+  $('t-prev').replaceChildren(...(ds.length ? ds.map(d => new Option(d, d)) : [new Option('（尚無前期）', '')]));
+  $('t-prev').disabled = !ds.length; $('t-latest').textContent = '最新 ' + latestOf(id);
+  drawTrack(); drawHoldings(); drawChg();
+}
+function compare(id, prevD) {
+  const P = new Map(snapOf(id, prevD).map(r => [r.code, r])), L = new Map(snapOf(id, latestOf(id)).map(r => [r.code, r]));
+  const order = {'新進':0,'刪除':1,'加碼':2,'減碼':3,'不變':4};
+  return [...new Set([...P.keys(), ...L.keys()])].map(code => { const p = P.get(code), l = L.get(code);
+    const pl = p ? lots(p) : 0, ll = l ? lots(l) : 0;
+    const kind = ll === 0 ? (pl === 0 ? '不變' : '刪除') : pl === 0 ? '新進' : ll > pl ? '加碼' : ll < pl ? '減碼' : '不變';
+    return {code, name: (l || p).name, pl, ll, d: ll - pl, pw: p ? p.weight : 0, lw: l ? l.weight : 0, kind, o: order[kind], type: (l || p).type};
+  }).sort((a,b) => a.o - b.o || Math.abs(b.d) - Math.abs(a.d) || b.lw - a.lw);
+}
+function drawTrack() {
+  const id = st.etf, prev = $('t-prev').value, tb = $('track');
+  const msg = t => { const tr = el('tr'); const td = el('td', t, 'empty'); td.colSpan = 6; tr.append(td); tb.replaceChildren(tr); };
+  if (!prev) { $('t-stats').replaceChildren(); return msg('目前只存了 ' + latestOf(id) + ' 一期，下次更新資料後就能比較。目前可比較的是 00981A。'); }
+  const rows = compare(id, prev); const cnt = {}; rows.forEach(r => cnt[r.kind] = (cnt[r.kind] || 0) + 1);
+  $('t-stats').replaceChildren(...[['加碼','add'],['減碼','del'],['新進','newc'],['刪除','del'],['不變','']].map(([k,c]) => { const s = el('span', k, 'stat ' + c); s.append(el('b', cnt[k] || 0)); return s; }));
+  const show = $('t-only').checked ? rows.filter(r => r.kind !== '不變') : rows;
+  if (!show.length) return msg('這兩期之間沒有張數變動。');
+  tb.replaceChildren(...show.map(r => { const tr = el('tr');
+    const cls = {'加碼':'add','減碼':'del','新進':'newc','刪除':'del'}[r.kind] || '';
+    const nm = el('td', r.name); nm.append(el('span', ' ' + r.code, 'note'));
+    const dTd = el('td', (r.d > 0 ? '+' : '') + fz(r.d) + (r.type === '期貨' ? ' 口' : ''), 'num ' + (r.d > 0 ? 'add' : r.d < 0 ? 'del' : ''));
+    const w = el('td', f2(r.pw) + ' → ' + f2(r.lw), 'num');
+    const k = el('td'); if (r.kind !== '不變') k.append(el('span', r.kind, 'tag ' + cls)); else k.textContent = '不變';
+    tr.append(nm, el('td', fz(r.pl), 'num'), el('td', fz(r.ll), 'num'), dTd, w, k); return tr; }));
+}
+function drawHoldings() {
+  const id = st.etf, c = CHG[id], q = $('h-q').value.trim().toLowerCase();
+  const rows = H[id].filter(r => !q || r.name.toLowerCase().includes(q) || r.code.includes(q)); const mx = H[id][0].w;
+  $('h-count').textContent = '共 ' + H[id].length + ' 檔' + (q ? '，符合 ' + rows.length + ' 檔' : '');
+  $('holdings').replaceChildren(...rows.map(r => { const tr = el('tr'); const nt = el('td', r.name);
+    if (c && has(c.added, r.code, r.name)) nt.append(el('span', '新增', 'tag add'));
+    if (c && has(c.removed, r.code, r.name)) nt.append(el('span', '已刪除・過渡中', 'tag del'));
+    const wt = el('td', null, 'num'); const bar = el('span', null, 'bar'); bar.style.width = Math.max(2, Math.round(r.w / mx * 100)) + 'px'; wt.append(bar, el('span', f2(r.w)));
+    const others = holders.get(r.code).list.filter(x => x.etf !== id).map(x => x.etf).join('、');
+    tr.append(el('td', r.rank, 'num'), el('td', r.code), nt, el('td', fz(lots(r)), 'num'), wt, el('td', others || '—', 'list')); return tr; }));
+}
+function drawChg() {
+  const c = CHG[st.etf]; const box = $('chg'); box.replaceChildren();
+  if (!c) { box.append(el('p', '沒有資料。', 'note')); return; }
+  box.append(el('p', c.review + (c.effective && c.effective !== '—' ? '，' + c.effective + ' 生效' : '') + (c.note ? '。' + c.note : ''), 'note'));
+  if (c.added) { const g = el('div', null, 'grid2'); const a = el('div'); a.append(el('div', '新增', 'note add')); const pa = el('div', null, 'pills'); c.added.split('、').forEach(s => pa.append(el('span', s, 'pill'))); a.append(pa);
+    const d = el('div'); d.append(el('div', '刪除', 'note del')); const pd = el('div', null, 'pills'); c.removed.split('、').forEach(s => pd.append(el('span', s, 'pill'))); d.append(pd); g.append(a, d); box.append(g);
+    if (c.source) { const p = el('p', '來源：', 'note'); const a2 = el('a', c.source); if (/^https:\/\//.test(c.url)) a2.href = c.url; a2.style.color = 'inherit'; p.append(a2); p.style.marginTop = '12px'; box.append(p); } }
+}
+$('t-prev').addEventListener('change', drawTrack); $('t-only').addEventListener('change', drawTrack); $('h-q').addEventListener('input', drawHoldings);
+
+// ---------- compare ----------
+function renderCmp() {
+  const S = IDS.filter(id => st.sel.has(id));
+  if (!st.sel.has(st.pa) || !st.sel.has(st.pb) || st.pa === st.pb) { let best = null; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b).overlap; if (!best || x > best.x) best = {a, b, x}; })); if (best) { st.pa = best.a; st.pb = best.b; } }
+  const P = {}; let mx = 0; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b); P[a+'|'+b] = P[b+'|'+a] = x; mx = Math.max(mx, x.overlap); }));
+  const hr = el('tr'); hr.append(el('th')); S.forEach(id => hr.append(el('th', id))); $('hmhead').replaceChildren(hr);
+  $('heatmap').replaceChildren(...S.map(a => { const tr = el('tr'); tr.append(el('th', a));
+    S.forEach(b => { const td = el('td');
+      if (a === b) { td.textContent = '—'; td.className = 'self'; }
+      else { const x = P[a+'|'+b]; td.append(el('span', x.overlap.toFixed(1) + '%', 'big'), el('span', x.common + ' 檔共同', 'small'));
+        td.style.background = 'color-mix(in srgb, var(--accent) ' + Math.round(x.overlap / mx * 60) + '%, transparent)';
+        if ((a === st.pa && b === st.pb) || (a === st.pb && b === st.pa)) td.classList.add('sel');
+        td.title = a + ' 與 ' + b + '：點我看明細';
+        td.addEventListener('click', () => { st.pa = a; st.pb = b; renderCmp(); $('pa').scrollIntoView({behavior: 'smooth', block: 'center'}); }); }
+      tr.append(td); });
+    return tr; }));
+  ['pa','pb'].forEach(k => { $(k).replaceChildren(...S.map(id => new Option(id + ' ' + META[id].name, id))); $(k).value = st[k]; });
+  drawPair(); drawCommon(S);
+}
+function drawPair() {
+  const a = st.pa, b = st.pb; if (a === b) return;
+  const x = overlap(a, b); const rows = x.rows.sort((p,q) => Math.min(q.wa,q.wb) - Math.min(p.wa,p.wb));
+  $('p-sum').textContent = '共同 ' + x.common + ' 檔，重疊權重 ' + f2(x.overlap) + '%';
+  $('lg-a').textContent = a; $('lg-b').textContent = b; $('th-a').textContent = a + ' %'; $('th-b').textContent = b + ' %';
+  const mx = Math.max(1, ...rows.map(r => Math.max(r.wa, r.wb)));
+  $('pair').replaceChildren(...rows.map(r => { const tr = el('tr'); const bc = el('td');
+    const b1 = el('span', null, 'bar'); b1.style.width = Math.max(2, r.wa / mx * 120) + 'px'; const b2 = el('span', null, 'bar b2'); b2.style.width = Math.max(2, r.wb / mx * 120) + 'px';
+    const d1 = el('div'); d1.append(b1); const d2 = el('div'); d2.append(b2); bc.append(d1, d2);
+    tr.append(el('td', r.name + '（' + r.code + '）'), bc, el('td', f2(r.wa), 'num'), el('td', f2(r.wb), 'num')); return tr; }));
+  const only = (p, q) => H[p].filter(r => !by[q].has(r.code));
+  const oa = only(a, b), ob = only(b, a);
+  $('only-a-t').textContent = '只有 ' + a + ' 有（' + oa.length + ' 檔，合計 ' + f2(oa.reduce((s,r) => s + r.w, 0)) + '%）';
+  $('only-b-t').textContent = '只有 ' + b + ' 有（' + ob.length + ' 檔，合計 ' + f2(ob.reduce((s,r) => s + r.w, 0)) + '%）';
+  $('only-a').replaceChildren(...oa.map(r => el('span', r.name + ' ' + f2(r.w), 'pill')));
+  $('only-b').replaceChildren(...ob.map(r => el('span', r.name + ' ' + f2(r.w), 'pill')));
+}
+['pa','pb'].forEach(k => $(k).addEventListener('change', () => { st[k] = $(k).value; if (st.pa === st.pb) { const o = [...st.sel].find(i => i !== st[k]); st[k === 'pa' ? 'pb' : 'pa'] = o; } renderCmp(); }));
+function drawCommon(S) {
+  const ch = el('tr'); ch.append(el('th', '股票'), el('th', '持有檔數', 'num')); S.forEach(id => ch.append(el('th', id, 'num'))); $('cmhead').replaceChildren(ch);
+  const rows = [...holders.values()].map(h => ({...h, l: h.list.filter(x => S.includes(x.etf))})).filter(h => h.l.length >= 2)
+    .sort((a,b) => b.l.length - a.l.length || b.l.reduce((s,x) => s + x.w, 0) - a.l.reduce((s,x) => s + x.w, 0));
+  $('common').replaceChildren(...rows.map(h => { const tr = el('tr'); tr.append(el('td', h.name + '（' + h.code + '）'), el('td', h.l.length, 'num'));
+    S.forEach(id => { const x = h.l.find(y => y.etf === id); tr.append(el('td', x ? f2(x.w) : '', 'num')); }); return tr; }));
+}
+[...holders.values()].sort((a,b) => a.code.localeCompare(b.code)).forEach(h => $('s-list').append(new Option(h.name + ' ' + h.code)));
+$('s-q').addEventListener('input', () => {
+  const q = $('s-q').value.trim().toLowerCase().split(/\s+/)[0] || ''; const box = $('s-res');
+  if (!q) { box.textContent = '輸入股票名稱或代號。'; return; }
+  const hit = [...holders.values()].filter(h => h.code === q || h.name.toLowerCase() === q || h.name.toLowerCase().includes(q) || h.code.startsWith(q)).slice(0, 5);
+  if (!hit.length) { box.textContent = '這 6 檔 ETF 都沒有持有符合的股票。'; return; }
+  box.replaceChildren(...hit.map(h => { const d = el('div'); d.style.marginBottom = '10px'; d.append(el('div', h.name + '（' + h.code + '）：被 ' + h.list.length + ' 檔持有'));
+    const mx = Math.max(...h.list.map(x => x.w));
+    const hb = el('div', null, 'hbars'); h.list.sort((a,b) => b.w - a.w).forEach(x => { const r = el('div', null, 'hb'); const t = el('div', null, 'trk'); const f = el('div', null, 'fill'); f.style.width = (x.w / mx * 100) + '%'; t.append(f); r.append(el('div', x.etf, 'lab'), t, el('div', f2(x.w) + '%', 'val')); hb.append(r); });
+    d.append(hb); return d; }));
+});
+
+// ---------- render ----------
+function render() {
+  document.body.classList.toggle('cmp', st.mode === 'cmp');
+  $('m-single').setAttribute('aria-pressed', st.mode === 'single'); $('m-cmp').setAttribute('aria-pressed', st.mode === 'cmp');
+  $('v-single').hidden = st.mode !== 'single'; $('v-cmp').hidden = st.mode !== 'cmp';
+  document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', st.mode === 'single' ? b.dataset.id === st.etf : st.sel.has(b.dataset.id)));
+  $('hint').textContent = st.mode === 'single' ? '目前查看：' + st.etf + ' ' + META[st.etf].name + '。點其他卡片切換。' : '已勾選 ' + st.sel.size + ' 檔（至少 2 檔），點卡片可加入或移除。';
+  if (st.mode === 'single') renderSingle(); else renderCmp();
+  save();
+}
+render();
+})();
+</script>
+</body>
+</html>
