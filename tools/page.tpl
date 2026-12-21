@@ -94,6 +94,7 @@ footer a{color:inherit}
 <div style="display:flex;flex-direction:column;gap:20px">
 <div class="kpis" id="kpis"></div>
 <div class="kpis" id="kpis2"></div>
+<p class="note">「前十大合計」超過 60% 標示為集中度高、45% 至 60% 為中等、低於 45% 為分散，這是經驗上的粗略標準，不是官方定義。期貨等非股票部位不計入前十大。</p>
 <div class="grid2">
 <section class="card"><h2>權重最高的 15 檔</h2><p class="note" id="hb-note"></p><div class="hbars" id="hbars"></div></section>
 <section class="card"><h2>持股異動追蹤</h2>
@@ -262,7 +263,10 @@ function renderCmp() {
         td.style.background = 'color-mix(in srgb, var(--accent) ' + Math.round(x.overlap / mx * 60) + '%, transparent)';
         if ((a === st.pa && b === st.pb) || (a === st.pb && b === st.pa)) td.classList.add('sel');
         td.title = a + ' 與 ' + b + '：點我看明細';
-        td.addEventListener('click', () => { st.pa = a; st.pb = b; renderCmp(); $('pa').scrollIntoView({behavior: 'smooth', block: 'center'}); }); }
+        const pick = () => { st.pa = a; st.pb = b; renderCmp(); $('pa').scrollIntoView({behavior: 'smooth', block: 'center'}); };
+        td.tabIndex = 0; td.setAttribute('role', 'button'); td.setAttribute('aria-label', a + ' 與 ' + b + '，重疊權重 ' + x.overlap.toFixed(1) + '%，點開明細');
+        td.addEventListener('click', pick);
+        td.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } }); }
       tr.append(td); });
     return tr; }));
   ['pa','pb'].forEach(k => { $(k).replaceChildren(...S.map(id => new Option(id + ' ' + META[id].name, id))); $(k).value = st[k]; });
