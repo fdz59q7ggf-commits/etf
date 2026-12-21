@@ -240,9 +240,9 @@ def parse_perf(text):
     t = squash(text)
     rows = []
     for basis in ('市價', '淨值'):
-        mm = re.search(basis + r'\((\d{1,2}/\d{1,2})\)((?:\s+-?[\d,]+\.\d+){10})', t)
+        mm = re.search(basis + r'\((\d{1,2}/\d{1,2})\)((?:\s+(?:-?[\d,]+\.\d+|N/A)){10})', t)
         if mm:
-            vals = [v.replace(',', '') for v in mm.group(2).split()]
+            vals = ['' if v == 'N/A' else v.replace(',', '') for v in mm.group(2).split()]
             rows.append({'basis': basis, 'values': vals})
     return rows
 
