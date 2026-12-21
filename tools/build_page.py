@@ -37,6 +37,8 @@ def main():
                        'info': load('etf_info.csv'), 'div': load('dividends.csv'), 'hold': load('holders.csv'),
                        'sect': load('sectors.csv'), 'perf': load('perf.csv')},
                       ensure_ascii=False)
+    # keep scraped text from closing the <script> tag or starting markup
+    data = data.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     tpl = (ROOT / 'tools/page.tpl').read_text(encoding='utf-8')
     out = tpl.replace('__DATA__', data).replace('__LATEST__', latest).replace('__STATUS__', status_text(latest))
     (ROOT / 'index.html').write_text(out, encoding='utf-8')
