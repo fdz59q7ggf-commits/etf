@@ -161,7 +161,7 @@ const st = {mode: 'single', etf: '0050', sel: new Set(IDS), pa: '0056', pb: '008
 (() => { const p = new URLSearchParams(location.hash.slice(1));
   if (p.get('mode') === 'cmp') st.mode = 'cmp';
   if (IDS.includes(p.get('etf'))) st.etf = p.get('etf');
-  if (p.get('sel')) { const s = p.get('sel').split(',').filter(x => IDS.includes(x)); if (s.length) st.sel = new Set(s); } })();
+  if (p.get('sel')) { const s = p.get('sel').split(',').filter(x => IDS.includes(x)); if (s.length >= 2) st.sel = new Set(s); } })();
 const save = () => { const p = new URLSearchParams(); p.set('mode', st.mode); if (st.mode === 'single') p.set('etf', st.etf); else p.set('sel', [...st.sel].join(',')); history.replaceState(null, '', '#' + p); };
 
 // chips
@@ -250,7 +250,7 @@ $('t-prev').addEventListener('change', drawTrack); $('t-only').addEventListener(
 // ---------- compare ----------
 function renderCmp() {
   const S = IDS.filter(id => st.sel.has(id));
-  if (!st.sel.has(st.pa) || !st.sel.has(st.pb) || st.pa === st.pb) { let best = null; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b).overlap; if (!best || x > best.x) best = {a, b, x}; })); st.pa = best.a; st.pb = best.b; }
+  if (!st.sel.has(st.pa) || !st.sel.has(st.pb) || st.pa === st.pb) { let best = null; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b).overlap; if (!best || x > best.x) best = {a, b, x}; })); if (best) { st.pa = best.a; st.pb = best.b; } }
   const P = {}; let mx = 0; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b); P[a+'|'+b] = P[b+'|'+a] = x; mx = Math.max(mx, x.overlap); }));
   const hr = el('tr'); hr.append(el('th')); S.forEach(id => hr.append(el('th', id))); $('hmhead').replaceChildren(hr);
   $('heatmap').replaceChildren(...S.map(a => { const tr = el('tr'); tr.append(el('th', a));
