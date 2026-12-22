@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RET = ROOT / 'data/voo_return.csv'
 HOLD = ROOT / 'data/voo_holdings.csv'
-UA = 'etf-dashboard-bot (contact: github.com/fdz59q7ggf-commits/etf)'  # SEC asks for a descriptive User-Agent
+UA = 'etf-dashboard-bot research@example.org'  # SEC asks for a name plus contact address in the User-Agent
 VOO_SERIES = 'S000002839'   # Vanguard S&P 500 ETF (series id in SEC filings)
 CIK = '0000036405'          # Vanguard Index Funds
 
@@ -22,8 +22,8 @@ def get(url, n=None, retries=3):
                 raw = r.read(n) if n else r.read()
                 return raw.decode('utf-8', 'replace')
         except Exception as e:
-            last = e
-            time.sleep(2)
+            last = RuntimeError(f'{url[:90]}: {e}')
+            time.sleep(3)
     raise last
 
 
