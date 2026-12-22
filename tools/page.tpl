@@ -101,7 +101,7 @@ footer a{color:inherit}
 <div class="grid2">
 <section class="card"><h2>權重最高的 15 檔</h2><p class="note" id="hb-note"></p><div class="hbars" id="hbars"></div></section>
 <section class="card tw-only"><h2>持股異動追蹤</h2>
-<p class="note">用張數比較兩期快照：增加＝加碼、減少＝減碼；前期沒有＝新進、最新一期沒有或只剩 0＝刪除。權重變動可能只是股價漲跌。</p>
+<p class="note">用張數比較兩期快照：增加＝加碼、減少＝減碼；前期沒有＝新進、最新一期沒有或只剩 0＝刪除。「照比例加碼／減碼」是基金整體申購或贖回造成的，每檔都按比例買賣，經理人沒有特別操作（判斷方式：變動幅度接近全部持股的中位數）。權重變動可能只是股價漲跌：股數增加、權重卻下降，代表這檔股價表現比其他持股差。</p>
 <div class="ctrl"><label>和 <select id="t-prev" aria-label="比較的前期日期"></select> 比</label><span id="t-latest" class="note" style="margin:0"></span><label><input type="checkbox" id="t-only" checked> 只看有變動</label></div>
 <div class="stats" id="t-stats"></div>
 <div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">前期張</th><th class="num">最新張</th><th class="num">變動</th><th class="num">權重 %</th><th></th></tr></thead><tbody id="track"></tbody></table></div>
@@ -214,26 +214,41 @@ function renderSingle() {
 }
 function compare(id, prevD) {
   const P = new Map(snapOf(id, prevD).map(r => [r.code, r])), L = new Map(snapOf(id, latestOf(id)).map(r => [r.code, r]));
-  const order = {'新進':0,'刪除':1,'加碼':2,'減碼':3,'不變':4};
-  return [...new Set([...P.keys(), ...L.keys()])].map(code => { const p = P.get(code), l = L.get(code);
+  const order = {'新進':0,'刪除':1,'加碼':2,'減碼':3,'照比例加碼':4,'照比例減碼':5,'不變':6};
+  const rows = [...new Set([...P.keys(), ...L.keys()])].map(code => { const p = P.get(code), l = L.get(code);
     const pl = p ? lots(p) : 0, ll = l ? lots(l) : 0;
     const kind = ll === 0 ? (pl === 0 ? '不變' : '刪除') : pl === 0 ? '新進' : ll > pl ? '加碼' : ll < pl ? '減碼' : '不變';
-    return {code, name: (l || p).name, pl, ll, d: ll - pl, pw: p ? p.weight : 0, lw: l ? l.weight : 0, kind, o: order[kind], type: (l || p).type};
-  }).sort((a,b) => a.o - b.o || Math.abs(b.d) - Math.abs(a.d) || b.lw - a.lw);
+    return {code, name: (l || p).name, pl, ll, d: ll - pl, pw: p ? p.weight : 0, lw: l ? l.weight : 0, kind, type: (l || p).type};
+  });
+  // fund-wide change: the median share-count ratio of holdings present on both dates.
+  // A holding whose change is close to that ratio was bought/sold in proportion (creation/redemption), not by the manager.
+  const both = rows.filter(r => r.pl > 0 && r.ll > 0 && r.type === '股票');
+  const ratios = both.map(r => r.ll / r.pl).sort((a, b) => a - b);
+  const med = ratios.length >= 5 ? ratios[Math.floor(ratios.length / 2)] : null;
+  rows.forEach(r => {
+    if ((r.kind === '加碼' || r.kind === '減碼') && med && r.pl > 0 && r.ll > 0 && r.type === '股票') {
+      const rel = (r.ll / r.pl) / med - 1;
+      const tol = r.pl >= 50 ? 0.02 : 0.05;   // small holdings: whole-lot rounding is coarser
+      if (Math.abs(rel) <= tol) r.kind = r.kind === '加碼' ? '照比例加碼' : '照比例減碼';
+    }
+    r.o = order[r.kind];
+  });
+  return rows.sort((a, b) => a.o - b.o || Math.abs(b.d) - Math.abs(a.d) || b.lw - a.lw);
 }
 function drawTrack() {
   const id = st.etf, prev = $('t-prev').value, tb = $('track');
   const msg = t => { const tr = el('tr'); const td = el('td', t, 'empty'); td.colSpan = 6; tr.append(td); tb.replaceChildren(tr); };
   if (!prev) { $('t-stats').replaceChildren(); return msg('目前只存了 ' + latestOf(id) + ' 一期，下次更新資料後就能比較。目前可比較的是 00981A。'); }
   const rows = compare(id, prev); const cnt = {}; rows.forEach(r => cnt[r.kind] = (cnt[r.kind] || 0) + 1);
-  $('t-stats').replaceChildren(...[['加碼','add'],['減碼','del'],['新進','newc'],['刪除','del'],['不變','']].map(([k,c]) => { const s = el('span', k, 'stat ' + c); s.append(el('b', cnt[k] || 0)); return s; }));
+  $('t-stats').replaceChildren(...[['加碼','add'],['減碼','del'],['照比例加碼',''],['照比例減碼',''],['新進','newc'],['刪除','del'],['不變','']].map(([k,c]) => { const s = el('span', k, 'stat ' + c); s.append(el('b', cnt[k] || 0)); return s; }));
   const show = $('t-only').checked ? rows.filter(r => r.kind !== '不變') : rows;
   if (!show.length) return msg('這兩期之間沒有張數變動。');
   tb.replaceChildren(...show.map(r => { const tr = el('tr');
     const cls = {'加碼':'add','減碼':'del','新進':'newc','刪除':'del'}[r.kind] || '';
+    const why = (r.kind === '加碼' || r.kind === '照比例加碼') && r.lw < r.pw ? '股數增加，但權重下降：股價表現比其他持股差' : '';
     const nm = el('td', r.name); nm.append(el('span', ' ' + r.code, 'note'));
     const dTd = el('td', (r.d > 0 ? '+' : '') + fz(r.d) + (r.type === '期貨' ? ' 口' : ''), 'num ' + (r.d > 0 ? 'add' : r.d < 0 ? 'del' : ''));
-    const w = el('td', f2(r.pw) + ' → ' + f2(r.lw), 'num');
+    const w = el('td', f2(r.pw) + ' → ' + f2(r.lw), 'num'); if (why) { w.title = why; w.append(el('div', why, 'note')); }
     const k = el('td'); if (r.kind !== '不變') k.append(el('span', r.kind, 'tag ' + cls)); else k.textContent = '不變';
     tr.append(nm, el('td', fz(r.pl), 'num'), el('td', fz(r.ll), 'num'), dTd, w, k); return tr; }));
 }
