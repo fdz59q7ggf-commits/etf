@@ -25,6 +25,11 @@ def status_text(latest):
     return '；'.join(parts)
 
 
+def load_csv(name):
+    path = ROOT / 'data' / name
+    return list(csv.DictReader(open(path, encoding='utf-8'))) if path.exists() else []
+
+
 def main():
     snap = list(csv.DictReader(open(ROOT / 'data/snapshots.csv', encoding='utf-8')))
     for r in snap:
@@ -32,6 +37,19 @@ def main():
         r['weight'] = float(r['weight'])
     etfs = list(csv.DictReader(open(ROOT / 'data/etfs.csv', encoding='utf-8')))
     changes = list(csv.DictReader(open(ROOT / 'data/changes.csv', encoding='utf-8')))
+    voo_hold = load_csv('voo_holdings.csv')
+    voo_ret = load_csv('voo_return.csv')
+    if voo_hold:
+        # VOO (USD) is shown like the other ETFs: one holdings snapshot at the SEC report date
+        vdate = voo_hold[0]['date']
+        for i, h in enumerate(voo_hold):
+            snap.append({'date': vdate, 'etf': 'VOO', 'code': h['cusip'] or f"{h['name'][:12]}#{i}", 'name': h['name'],
+                         'type': '股票', 'shares': 0, 'weight': float(h['pct'])})
+        etfs.append({'etf': 'VOO', 'name': 'Vanguard S&P 500 ETF（美元）', 'issuer': 'Vanguard', 'index': 'S&P 500',
+                     'style': '美股・美元', 'date': vdate, 'source': 'SEC N-PORT（季末申報）',
+                     'url': 'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000036405&type=NPORT'})
+        changes.append({'etf': 'VOO', 'review': '指數型基金，無定期換股公告；持股以季末申報為準', 'effective': '—',
+                        'note': '', 'added': '', 'removed': '', 'source': 'SEC N-PORT', 'url': ''})
     latest = max(r['date'] for r in snap).replace('-', '/')
     def load(name):
         path = ROOT / 'data' / name
@@ -40,7 +58,7 @@ def main():
                        'info': load('etf_info.csv'), 'div': load('dividends.csv'), 'hold': load('holders.csv'),
                        'sect': load('sectors.csv'), 'perf': load('perf.csv'),
                        'derived': derive(snap), 'stocks': load('stocks.csv'),
-                       'voo_ret': load('voo_return.csv'), 'voo_hold': load('voo_holdings.csv')},
+                       'voo_ret': voo_ret},
                       ensure_ascii=False)
     # keep scraped text from closing the <script> tag or starting markup
     data = data.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')

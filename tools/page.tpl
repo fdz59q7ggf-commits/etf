@@ -23,6 +23,7 @@ h1{font-family:"Noto Serif TC",serif;font-weight:400;font-size:26px;margin:0}
 .chip .code{font-weight:700;font-size:17px}
 .chip .nm{font-size:13px}
 .chip .meta{font-size:12px;color:var(--muted)}
+.is-us .tw-only{display:none}
 .chip .ann{font-size:14px;font-weight:600;color:var(--accent)}
 .chip .badge{position:absolute;top:8px;right:10px;font-size:11px;padding:0 6px;border-radius:999px;background:var(--soft);color:var(--muted)}
 .chip .chk{position:absolute;top:8px;right:10px;width:18px;height:18px;border-radius:4px;border:1.5px solid var(--muted);display:none}
@@ -92,20 +93,14 @@ footer a{color:inherit}
 <p class="hint" id="hint"></p>
 
 <!-- 單檔 -->
-<section class="card" style="margin-top:16px" id="voo-card"><h2>美股 VOO（美元計價）</h2>
-<p class="note" id="voo-note"></p>
-<div class="scroll"><table><thead><tr><th>期間</th><th class="num">含息年化 %（USD）</th></tr></thead><tbody id="voo-ret"></tbody></table></div>
-<div class="note" style="margin-top:12px" id="voo-hold-t"></div>
-<div class="scroll tall"><table><thead><tr><th class="num">#</th><th>股票</th><th class="num">權重 %</th></tr></thead><tbody id="voo-hold"></tbody></table></div>
-</section>
 <main id="v-single">
 <div style="display:flex;flex-direction:column;gap:20px">
 <div class="kpis" id="kpis"></div>
-<div class="kpis" id="kpis2"></div>
+<div class="kpis tw-only" id="kpis2"></div>
 <p class="note">「前十大合計」超過 60% 標示為集中度高、45% 至 60% 為中等、低於 45% 為分散，這是經驗上的粗略標準，不是官方定義。期貨等非股票部位不計入前十大。</p>
 <div class="grid2">
 <section class="card"><h2>權重最高的 15 檔</h2><p class="note" id="hb-note"></p><div class="hbars" id="hbars"></div></section>
-<section class="card"><h2>持股異動追蹤</h2>
+<section class="card tw-only"><h2>持股異動追蹤</h2>
 <p class="note">用張數比較兩期快照：增加＝加碼、減少＝減碼；前期沒有＝新進、最新一期沒有或只剩 0＝刪除。權重變動可能只是股價漲跌。</p>
 <div class="ctrl"><label>和 <select id="t-prev" aria-label="比較的前期日期"></select> 比</label><span id="t-latest" class="note" style="margin:0"></span><label><input type="checkbox" id="t-only" checked> 只看有變動</label></div>
 <div class="stats" id="t-stats"></div>
@@ -115,8 +110,8 @@ footer a{color:inherit}
 <section class="card"><h2>完整持股</h2>
 <div class="ctrl"><input type="search" id="h-q" placeholder="搜尋股票名稱或代號" aria-label="搜尋持股"><span class="note" style="margin:0" id="h-count"></span></div>
 <div class="scroll tall"><table><thead><tr><th class="num">#</th><th>代號</th><th>股票</th><th class="num">張數</th><th class="num">權重 %</th><th class="num">收盤</th><th class="num">漲跌 %</th><th class="num">本益比</th><th class="num">殖利率 %</th><th>也被這些 ETF 持有</th></tr></thead><tbody id="holdings"></tbody></table></div></section>
-<section class="card"><h2>報酬與產業分布</h2><p class="note">報酬來自 MoneyDJ，含息；單位為百分比。產業分布為基金投資組合依產業的比例，資料日期見表內。</p><div class="hbars" id="sect-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note" id="perf-t"></div><div class="scroll"><table><thead><tr><th>期間</th><th class="num">市價</th><th class="num">淨值</th><th class="num">含息年化（淨值）</th></tr></thead><tbody id="perf"></tbody></table></div></div><div><div class="note" id="sect-t"></div><div class="scroll tall"><table><thead><tr><th>產業</th><th class="num">比例 %</th></tr></thead><tbody id="sect"></tbody></table></div></div></div></section>
-<section class="card"><h2>基金資訊：配息與受益人數</h2><p class="note">規模、費用、殖利率、受益人數來自 MoneyDJ；折溢價為最新一日（月均見上方）。</p><div class="note">近 12 次配息（每單位，元）</div><div class="hbars" id="div-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note">配息紀錄</div><div class="scroll tall"><table><thead><tr><th>除息日</th><th>發放日</th><th class="num">配息</th><th class="num">年化配息率 %</th></tr></thead><tbody id="divs"></tbody></table></div></div><div><div class="note">受益人數（月）</div><div class="scroll tall"><table><thead><tr><th>月份</th><th class="num">受益人數</th><th class="num">月增率 %</th><th class="num">規模（億）</th></tr></thead><tbody id="holdn"></tbody></table></div></div></div></section>
+<section class="card tw-only"><h2>報酬與產業分布</h2><p class="note">報酬來自 MoneyDJ，含息；單位為百分比。產業分布為基金投資組合依產業的比例，資料日期見表內。</p><div class="hbars" id="sect-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note" id="perf-t"></div><div class="scroll"><table><thead><tr><th>期間</th><th class="num">市價</th><th class="num">淨值</th><th class="num">含息年化（淨值）</th></tr></thead><tbody id="perf"></tbody></table></div></div><div><div class="note" id="sect-t"></div><div class="scroll tall"><table><thead><tr><th>產業</th><th class="num">比例 %</th></tr></thead><tbody id="sect"></tbody></table></div></div></div></section>
+<section class="card tw-only"><h2>基金資訊：配息與受益人數</h2><p class="note">規模、費用、殖利率、受益人數來自 MoneyDJ；折溢價為最新一日（月均見上方）。</p><div class="note">近 12 次配息（每單位，元）</div><div class="hbars" id="div-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note">配息紀錄</div><div class="scroll tall"><table><thead><tr><th>除息日</th><th>發放日</th><th class="num">配息</th><th class="num">年化配息率 %</th></tr></thead><tbody id="divs"></tbody></table></div></div><div><div class="note">受益人數（月）</div><div class="scroll tall"><table><thead><tr><th>月份</th><th class="num">受益人數</th><th class="num">月增率 %</th><th class="num">規模（億）</th></tr></thead><tbody id="holdn"></tbody></table></div></div></div></section>
 <section class="card"><h2>最近一次成分股調整</h2><div id="chg"></div></section>
 </div>
 </main>
@@ -182,7 +177,7 @@ const save = () => { const p = new URLSearchParams(); p.set('mode', st.mode); if
 IDS.forEach(id => { const e = META[id]; const b = el('button', null, 'chip'); b.dataset.id = id;
   b.append(el('span', id, 'code'), el('span', e.name, 'nm'), el('span', e.style + '・' + H[id].length + ' 檔・' + dates[id].length + ' 期', 'meta'), el('span', null, 'chk'));
   const a3 = annRet(id, 'y3');
-  b.append(el('span', a3 == null ? '含息年化 —' : '含息年化 3 年 ' + f2(a3) + '%', 'ann'));
+  b.append(el('span', a3 == null ? '含息年化 —' : '含息年化 3 年 ' + f2(a3) + '%' + (id === 'VOO' ? '（美元）' : ''), 'ann'));
   if (dates[id].length > 1) b.append(el('span', '有異動', 'badge'));
   b.addEventListener('click', () => {
     if (st.mode === 'single') st.etf = id;
@@ -204,8 +199,8 @@ function renderSingle() {
     kpi('持股檔數', h.length + ' 檔', e.index),
     kpi('最大持股', h[0].name, '權重 ' + f2(h[0].w) + '%'),
     kpi('前十大合計', f2(top10) + '%', top10 > 60 ? '集中度高' : top10 > 45 ? '集中度中等' : '分散'),
-    kpi('最像哪一檔', best.o, '重疊權重 ' + f2(best.overlap) + '%'),
-    kpi('最近換股', c ? (c.effective === '—' ? '主動調整' : c.effective) : '—', c ? c.review : ''));
+    id === 'VOO' ? kpi('含息年化（3 年，美元）', annRet('VOO', 'y3') == null ? '—' : f2(annRet('VOO', 'y3')) + '%', 'Yahoo 調整後收盤價') : kpi('最像哪一檔', best.o, '重疊權重 ' + f2(best.overlap) + '%'),
+    kpi('最近換股', id === 'VOO' ? '無（指數型）' : (c ? (c.effective === '—' ? '主動調整' : c.effective) : '—'), c ? c.review : ''));
   // bars
   const top = h.slice(0, 15); const rest = h.slice(15).reduce((s,r) => s + r.w, 0); const mx = Math.max(top[0].w, rest);
   $('hb-note').textContent = '其餘 ' + Math.max(0, h.length - 15) + ' 檔合計 ' + f2(rest) + '%。';
@@ -247,7 +242,7 @@ function drawHoldings() {
   const rows = H[id].filter(r => !q || r.name.toLowerCase().includes(q) || r.code.includes(q)); const mx = H[id][0].w;
   const SK = {}; (DATA.stocks || []).forEach(r => SK[r.code] = r);
   const sd = (DATA.stocks || [])[0] ? (DATA.stocks[0].date || '').replace(/-/g, '/') : '';
-  $('h-count').textContent = '共 ' + H[id].length + ' 檔' + (q ? '，符合 ' + rows.length + ' 檔' : '') + (sd ? '；股價資料日期 ' + sd + '（上市、上櫃收盤）' : '');
+  $('h-count').textContent = '共 ' + H[id].length + ' 檔' + (q ? '，符合 ' + rows.length + ' 檔' : '') + (sd && id !== 'VOO' ? '；股價資料日期 ' + sd + '（上市、上櫃收盤）' : '') + (id === 'VOO' ? '；持股來自 SEC N-PORT，報告日 ' + (H[id][0] ? (DATA.etfs.find(e => e.etf === 'VOO') || {}).date : '') : '');
   $('holdings').replaceChildren(...rows.map(r => { const tr = el('tr'); const nt = el('td', r.name);
     if (c && has(c.added, r.code, r.name)) nt.append(el('span', '新增', 'tag add'));
     if (c && has(c.removed, r.code, r.name)) nt.append(el('span', '已刪除・過渡中', 'tag del'));
@@ -256,7 +251,7 @@ function drawHoldings() {
     const q2 = SK[r.code] || {}; const dash = v => (v === '' || v == null || isNaN(Number(v))) ? '—' : null;
     const chgCell = el('td', null, 'num');
     if (dash(q2.chg_pct)) chgCell.textContent = '—'; else { const v = Number(q2.chg_pct); chgCell.textContent = (v > 0 ? '+' : '') + f2(v); chgCell.style.color = v > 0 ? 'var(--bad)' : v < 0 ? 'var(--ok)' : ''; }
-    tr.append(el('td', r.rank, 'num'), el('td', r.code), nt, el('td', fz(lots(r)), 'num'), wt,
+    tr.append(el('td', r.rank, 'num'), el('td', r.code), nt, el('td', id === 'VOO' ? '—' : fz(lots(r)), 'num'), wt,
       el('td', dash(q2.close) ? '—' : f2(Number(q2.close)), 'num'), chgCell,
       el('td', dash(q2.pe) ? '—' : f2(Number(q2.pe)), 'num'), el('td', dash(q2.yield) ? '—' : f2(Number(q2.yield)), 'num'),
       el('td', others || '—', 'list')); return tr; }));
@@ -377,6 +372,7 @@ function yearsSinceInception(id, asOf) {
 
 // annualized total return (%) of one ETF for a key: y1, y3, y5, since
 function annRet(id, key) {
+  if (id === 'VOO') { const r = (DATA.voo_ret || [])[0]; const v = r ? Number(r[key]) : NaN; return isNaN(v) ? null : v; }
   const nv = (DATA.perf || []).find(r => r.etf === id && r.basis === '淨值');
   if (!nv) return null;
   const spec = {y1: ['p1y', 1], y3: ['p3y', 3], y5: ['p5y', 5], since: ['since', yearsSinceInception(id, nv.date)]}[key];
@@ -447,22 +443,9 @@ function renderFund() {
 }
 
 // ---------- render ----------
-function drawVoo() {
-  const card = $('voo-card'); const ret = (DATA.voo_ret || [])[0]; const hold = DATA.voo_hold || [];
-  if (!ret && !hold.length) { card.hidden = true; return; }
-  card.hidden = false;
-  $('voo-note').textContent = '資料來源：報酬為 Yahoo Finance 調整後收盤價（含息），持股為 SEC N-PORT 申報（季末資料）。這是美元計價，不能直接和台股 ETF 的台幣報酬比較。';
-  const pv = v => (v === '' || v == null || isNaN(Number(v))) ? '—' : f2(Number(v)) + '%';
-  const labels = [['y1', '一年'], ['y3', '三年'], ['y5', '五年'], ['since', '成立以來（' + (ret && ret.since_date ? ret.since_date : '') + '起）']];
-  $('voo-ret').replaceChildren(...(ret ? labels.map(([k, l]) => { const tr = el('tr'); tr.append(el('td', l), el('td', pv(ret[k]), 'num')); return tr; }) : [])); 
-  const d = hold[0] ? hold[0].date : '';
-  $('voo-hold-t').textContent = '前 15 大持股（資料日期 ' + d + '）';
-  $('voo-hold').replaceChildren(...hold.slice(0, 15).map((r, i) => { const tr = el('tr'); tr.append(el('td', String(i + 1), 'num'), el('td', r.name), el('td', pv(r.pct), 'num')); return tr; }));
-}
-
 function render() {
   drawAnnOverview();
-  drawVoo();
+  document.body.classList.toggle('is-us', st.etf === 'VOO' && st.mode === 'single');
   document.body.classList.toggle('cmp', st.mode === 'cmp');
   $('m-single').setAttribute('aria-pressed', st.mode === 'single'); $('m-cmp').setAttribute('aria-pressed', st.mode === 'cmp');
   $('v-single').hidden = st.mode !== 'single'; $('v-cmp').hidden = st.mode !== 'cmp';
