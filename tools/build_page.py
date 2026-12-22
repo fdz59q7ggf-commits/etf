@@ -30,6 +30,32 @@ def load_csv(name):
     return list(csv.DictReader(open(path, encoding='utf-8'))) if path.exists() else []
 
 
+def derive_sectors(snap, imap):
+    """Industry split of each Taiwan ETF from its own holdings on its latest date.
+
+    Stock weights are summed by 產業別 (from data/industry_map.csv). Stocks with no industry go to 未分類.
+    Futures and cash are not stocks: they are shown as 期貨與現金 (100 minus the stock total), kept separate.
+    """
+    out = []
+    for etf in sorted({r['etf'] for r in snap if r['etf'] != 'VOO'}):
+        rows = [r for r in snap if r['etf'] == etf]
+        d = max(r['date'] for r in rows)
+        cur = [r for r in rows if r['date'] == d]
+        tot = {}
+        for r in cur:
+            if r.get('type') != '股票':
+                continue
+            ind = imap.get(r['code'], '未分類')
+            tot[ind] = tot.get(ind, 0.0) + r['weight']
+        stock = sum(tot.values())
+        rest = round(100 - stock, 2)
+        for ind, w in tot.items():
+            out.append({'etf': etf, 'date': d, 'sector': ind, 'pct': f'{w:.2f}'})
+        if abs(rest) >= 0.005:
+            out.append({'etf': etf, 'date': d, 'sector': '期貨與現金', 'pct': f'{rest:.2f}'})
+    return out
+
+
 def main():
     snap = list(csv.DictReader(open(ROOT / 'data/snapshots.csv', encoding='utf-8')))
     for r in snap:
@@ -51,12 +77,14 @@ def main():
         changes.append({'etf': 'VOO', 'review': '指數型基金，無定期換股公告；持股以季末申報為準', 'effective': '—',
                         'note': '', 'added': '', 'removed': '', 'source': 'SEC N-PORT', 'url': ''})
     latest = max(r['date'] for r in snap).replace('-', '/')
+    imap = {r['code']: r['industry'] for r in load_csv('industry_map.csv')}
+    sect = derive_sectors(snap, imap)
     def load(name):
         path = ROOT / 'data' / name
         return list(csv.DictReader(open(path, encoding='utf-8'))) if path.exists() else []
     data = json.dumps({'snap': snap, 'etfs': etfs, 'changes': changes,
                        'info': load('etf_info.csv'), 'div': load('dividends.csv'), 'hold': load('holders.csv'),
-                       'sect': load('sectors.csv'), 'perf': load('perf.csv'),
+                       'sect': sect, 'perf': load('perf.csv'),
                        'derived': derive(snap), 'stocks': load('stocks.csv'),
                        'voo_ret': voo_ret},
                       ensure_ascii=False)
