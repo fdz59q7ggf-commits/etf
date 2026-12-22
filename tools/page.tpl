@@ -108,7 +108,7 @@ footer a{color:inherit}
 </div>
 <section class="card"><h2>完整持股</h2>
 <div class="ctrl"><input type="search" id="h-q" placeholder="搜尋股票名稱或代號" aria-label="搜尋持股"><span class="note" style="margin:0" id="h-count"></span></div>
-<div class="scroll tall"><table><thead><tr><th class="num">#</th><th>代號</th><th>股票</th><th class="num">張數</th><th class="num">權重 %</th><th>也被這些 ETF 持有</th></tr></thead><tbody id="holdings"></tbody></table></div></section>
+<div class="scroll tall"><table><thead><tr><th class="num">#</th><th>代號</th><th>股票</th><th class="num">張數</th><th class="num">權重 %</th><th class="num">收盤</th><th class="num">漲跌 %</th><th class="num">本益比</th><th class="num">殖利率 %</th><th>也被這些 ETF 持有</th></tr></thead><tbody id="holdings"></tbody></table></div></section>
 <section class="card"><h2>報酬與產業分布</h2><p class="note">報酬來自 MoneyDJ，含息；單位為百分比。產業分布為基金投資組合依產業的比例，資料日期見表內。</p><div class="hbars" id="sect-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note" id="perf-t"></div><div class="scroll"><table><thead><tr><th>期間</th><th class="num">市價</th><th class="num">淨值</th><th class="num">含息年化（淨值）</th></tr></thead><tbody id="perf"></tbody></table></div></div><div><div class="note" id="sect-t"></div><div class="scroll tall"><table><thead><tr><th>產業</th><th class="num">比例 %</th></tr></thead><tbody id="sect"></tbody></table></div></div></div></section>
 <section class="card"><h2>基金資訊：配息與受益人數</h2><p class="note">規模、費用、殖利率、受益人數來自 MoneyDJ；折溢價為最新一日（月均見上方）。</p><div class="note">近 12 次配息（每單位，元）</div><div class="hbars" id="div-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note">配息紀錄</div><div class="scroll tall"><table><thead><tr><th>除息日</th><th>發放日</th><th class="num">配息</th><th class="num">年化配息率 %</th></tr></thead><tbody id="divs"></tbody></table></div></div><div><div class="note">受益人數（月）</div><div class="scroll tall"><table><thead><tr><th>月份</th><th class="num">受益人數</th><th class="num">月增率 %</th><th class="num">規模（億）</th></tr></thead><tbody id="holdn"></tbody></table></div></div></div></section>
 <section class="card"><h2>最近一次成分股調整</h2><div id="chg"></div></section>
@@ -239,13 +239,21 @@ function drawTrack() {
 function drawHoldings() {
   const id = st.etf, c = CHG[id], q = $('h-q').value.trim().toLowerCase();
   const rows = H[id].filter(r => !q || r.name.toLowerCase().includes(q) || r.code.includes(q)); const mx = H[id][0].w;
-  $('h-count').textContent = '共 ' + H[id].length + ' 檔' + (q ? '，符合 ' + rows.length + ' 檔' : '');
+  const SK = {}; (DATA.stocks || []).forEach(r => SK[r.code] = r);
+  const sd = (DATA.stocks || [])[0] ? (DATA.stocks[0].date || '').replace(/-/g, '/') : '';
+  $('h-count').textContent = '共 ' + H[id].length + ' 檔' + (q ? '，符合 ' + rows.length + ' 檔' : '') + (sd ? '；股價資料日期 ' + sd + '（上市、上櫃收盤）' : '');
   $('holdings').replaceChildren(...rows.map(r => { const tr = el('tr'); const nt = el('td', r.name);
     if (c && has(c.added, r.code, r.name)) nt.append(el('span', '新增', 'tag add'));
     if (c && has(c.removed, r.code, r.name)) nt.append(el('span', '已刪除・過渡中', 'tag del'));
     const wt = el('td', null, 'num'); const bar = el('span', null, 'bar'); bar.style.width = Math.max(2, Math.round(r.w / mx * 100)) + 'px'; wt.append(bar, el('span', f2(r.w)));
     const others = holders.get(r.code).list.filter(x => x.etf !== id).map(x => x.etf).join('、');
-    tr.append(el('td', r.rank, 'num'), el('td', r.code), nt, el('td', fz(lots(r)), 'num'), wt, el('td', others || '—', 'list')); return tr; }));
+    const q2 = SK[r.code] || {}; const dash = v => (v === '' || v == null || isNaN(Number(v))) ? '—' : null;
+    const chgCell = el('td', null, 'num');
+    if (dash(q2.chg_pct)) chgCell.textContent = '—'; else { const v = Number(q2.chg_pct); chgCell.textContent = (v > 0 ? '+' : '') + f2(v); chgCell.style.color = v > 0 ? 'var(--bad)' : v < 0 ? 'var(--ok)' : ''; }
+    tr.append(el('td', r.rank, 'num'), el('td', r.code), nt, el('td', fz(lots(r)), 'num'), wt,
+      el('td', dash(q2.close) ? '—' : f2(Number(q2.close)), 'num'), chgCell,
+      el('td', dash(q2.pe) ? '—' : f2(Number(q2.pe)), 'num'), el('td', dash(q2.yield) ? '—' : f2(Number(q2.yield)), 'num'),
+      el('td', others || '—', 'list')); return tr; }));
 }
 function drawChgManual(box) {
   const c = CHG[st.etf];

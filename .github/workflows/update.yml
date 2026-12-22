@@ -25,6 +25,9 @@ jobs:
       - name: 抓取最新持股
         id: update
         run: python3 tools/update_holdings.py
+      - name: 更新股價（失敗不影響持股）
+        continue-on-error: true
+        run: python3 tools/update_stocks.py
       - name: 重建網頁
         if: always()
         run: python3 tools/build_page.py

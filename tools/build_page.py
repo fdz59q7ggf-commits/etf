@@ -39,7 +39,7 @@ def main():
     data = json.dumps({'snap': snap, 'etfs': etfs, 'changes': changes,
                        'info': load('etf_info.csv'), 'div': load('dividends.csv'), 'hold': load('holders.csv'),
                        'sect': load('sectors.csv'), 'perf': load('perf.csv'),
-                       'derived': derive(snap)},
+                       'derived': derive(snap), 'stocks': load('stocks.csv')},
                       ensure_ascii=False)
     # keep scraped text from closing the <script> tag or starting markup
     data = data.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
