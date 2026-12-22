@@ -101,7 +101,7 @@ footer a{color:inherit}
 <div class="grid2">
 <section class="card"><h2>權重最高的 15 檔</h2><p class="note" id="hb-note"></p><div class="hbars" id="hbars"></div></section>
 <section class="card tw-only"><h2>持股異動追蹤</h2>
-<p class="note">用張數比較兩期快照：增加＝加碼、減少＝減碼；前期沒有＝新進、最新一期沒有或只剩 0＝刪除。「照比例加碼／減碼」是基金整體申購或贖回造成的，每檔都按比例買賣，經理人沒有特別操作（判斷方式：變動幅度接近全部持股的中位數）。權重變動可能只是股價漲跌：股數增加、權重卻下降，代表這檔股價表現比其他持股差。</p>
+<p class="note">用張數比較兩期快照：增加＝加碼、減少＝減碼；前期沒有＝新進、最新一期沒有或只剩 0＝刪除。期貨（如台指期）不是股票，另列為「期貨部位」，不計入加碼或減碼。「照比例加碼／減碼」是基金整體申購或贖回造成的，每檔都按比例買賣，經理人沒有特別操作（判斷方式：變動幅度接近全部持股的中位數）。權重變動可能只是股價漲跌：股數增加、權重卻下降，代表這檔股價表現比其他持股差。</p>
 <div class="ctrl"><label>和 <select id="t-prev" aria-label="比較的前期日期"></select> 比</label><span id="t-latest" class="note" style="margin:0"></span><label><input type="checkbox" id="t-only" checked> 只看有變動</label></div>
 <div class="stats" id="t-stats"></div>
 <div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">前期張</th><th class="num">最新張</th><th class="num">變動</th><th class="num">權重 %</th><th></th></tr></thead><tbody id="track"></tbody></table></div>
@@ -212,12 +212,14 @@ function renderSingle() {
   $('t-prev').disabled = !ds.length; $('t-latest').textContent = '最新 ' + latestOf(id);
   drawTrack(); drawHoldings(); drawChg(); renderFund();
 }
+function r0(p, l) { return ((l || p).type || '') !== '股票'; }
 function compare(id, prevD) {
   const P = new Map(snapOf(id, prevD).map(r => [r.code, r])), L = new Map(snapOf(id, latestOf(id)).map(r => [r.code, r]));
-  const order = {'新進':0,'刪除':1,'加碼':2,'減碼':3,'照比例加碼':4,'照比例減碼':5,'不變':6};
+  const order = {'新進':0,'刪除':1,'加碼':2,'減碼':3,'照比例加碼':4,'照比例減碼':5,'期貨部位':6,'不變':7};
   const rows = [...new Set([...P.keys(), ...L.keys()])].map(code => { const p = P.get(code), l = L.get(code);
     const pl = p ? lots(p) : 0, ll = l ? lots(l) : 0;
-    const kind = ll === 0 ? (pl === 0 ? '不變' : '刪除') : pl === 0 ? '新進' : ll > pl ? '加碼' : ll < pl ? '減碼' : '不變';
+    // 期貨（台指期）不是股票：另列為「期貨部位」，不計入新進、加碼、減碼
+    const kind = r0(p, l) ? '期貨部位' : ll === 0 ? (pl === 0 ? '不變' : '刪除') : pl === 0 ? '新進' : ll > pl ? '加碼' : ll < pl ? '減碼' : '不變';
     return {code, name: (l || p).name, pl, ll, d: ll - pl, pw: p ? p.weight : 0, lw: l ? l.weight : 0, kind, type: (l || p).type};
   });
   // fund-wide change: the median share-count ratio of holdings present on both dates.
@@ -238,9 +240,9 @@ function compare(id, prevD) {
 function drawTrack() {
   const id = st.etf, prev = $('t-prev').value, tb = $('track');
   const msg = t => { const tr = el('tr'); const td = el('td', t, 'empty'); td.colSpan = 6; tr.append(td); tb.replaceChildren(tr); };
-  if (!prev) { $('t-stats').replaceChildren(); return msg('目前只存了 ' + latestOf(id) + ' 一期，下次更新資料後就能比較。目前可比較的是 00981A。'); }
+  if (!prev) { $('t-stats').replaceChildren(); return msg('目前只存了 ' + latestOf(id) + ' 一期，下次更新資料後就能比較。'); }
   const rows = compare(id, prev); const cnt = {}; rows.forEach(r => cnt[r.kind] = (cnt[r.kind] || 0) + 1);
-  $('t-stats').replaceChildren(...[['加碼','add'],['減碼','del'],['照比例加碼',''],['照比例減碼',''],['新進','newc'],['刪除','del'],['不變','']].map(([k,c]) => { const s = el('span', k, 'stat ' + c); s.append(el('b', cnt[k] || 0)); return s; }));
+  $('t-stats').replaceChildren(...[['加碼','add'],['減碼','del'],['照比例加碼',''],['照比例減碼',''],['期貨部位',''],['新進','newc'],['刪除','del'],['不變','']].map(([k,c]) => { const s = el('span', k, 'stat ' + c); s.append(el('b', cnt[k] || 0)); return s; }));
   const show = $('t-only').checked ? rows.filter(r => r.kind !== '不變') : rows;
   if (!show.length) return msg('這兩期之間沒有張數變動。');
   tb.replaceChildren(...show.map(r => { const tr = el('tr');
