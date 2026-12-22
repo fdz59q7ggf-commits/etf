@@ -84,8 +84,12 @@ def main():
     codes = {}
     snap = list(csv.DictReader(open(SNAP, encoding='utf-8')))
     latest = max(r['date'] for r in snap)
+    # each ETF's own latest holdings: ETFs publish on different days
+    last = {}
     for r in snap:
-        if r['date'] == latest and r['type'] == '股票':
+        last[r['etf']] = max(last.get(r['etf'], ''), r['date'])
+    for r in snap:
+        if r['type'] == '股票' and r['date'] == last[r['etf']]:
             codes.setdefault(r['code'], r['name'])
     rows, errors = {}, []
     date = latest
