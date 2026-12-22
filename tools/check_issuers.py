@@ -1,19 +1,21 @@
 """One-off probe for VOO sources (read-only). Removed after the check."""
-import urllib.request
+import json, re, urllib.request
 UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36 research@example.org'
-URLS = [
-    'https://data.sec.gov/submissions/CIK0000036405.json',
-    'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000036405&type=NPORT&count=5',
-    'https://investor.vanguard.com/investment-products/etfs/profile/voo',
-    'https://www.vanguard.com/pub/Pdf/VOO_holdings.csv',
-    'https://companiesmarketcap.com/vanguard-s-and-p-500-etf/holdings/',
-    'https://stockanalysis.com/etf/voo/holdings/',
-]
-for u in URLS:
+def get(u):
+    with urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': UA}), timeout=40) as r:
+        return r.read().decode('utf-8', 'replace')
+sub = json.loads(get('https://data.sec.gov/submissions/CIK0000036405.json'))
+rec = sub['filings']['recent']
+rows = [(rec['form'][i], rec['filingDate'][i], rec['accessionNumber'][i], rec['primaryDocument'][i]) for i in range(len(rec['form']))]
+nport = [r for r in rows if 'NPORT' in r[0]][:6]
+for r in nport:
+    print('NPORT', r)
+print('TOTAL recent', len(rows))
+for u in ['https://stockanalysis.com/etf/voo/history/', 'https://stockanalysis.com/etf/voo/dividend/']:
     try:
-        req = urllib.request.Request(u, headers={'User-Agent': UA})
-        with urllib.request.urlopen(req, timeout=40) as r:
-            body = r.read(400000).decode('utf-8', 'replace')
-            print('OK', r.status, len(body), u, '|', body[:160].replace('\n', ' '))
+        h = get(u)
+        t = re.sub(r'<[^>]+>', ' ', h); t = re.sub(r'\s+', ' ', t)
+        i = t.find('2026')
+        print('PAGE', u, len(h), 'tables', h.count('<table'), '| snip', t[i:i + 250] if i >= 0 else t[:150])
     except Exception as e:
-        print('FAIL', u, type(e).__name__, str(e)[:120])
+        print('FAIL', u, str(e)[:120])
