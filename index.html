@@ -51,6 +51,8 @@ td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .bar.b2{background:var(--accent2)}
 .tag{display:inline-block;font-size:12px;padding:0 6px;border-radius:999px;margin-left:6px;border:1px solid currentColor;white-space:nowrap}
 .add{color:var(--ok)}.del{color:var(--bad)}.newc{color:var(--new)}
+.lot{color:var(--accent);font-weight:700}.fut{font-weight:600}.odd{color:var(--muted);font-size:12px;font-weight:400}
+.add .lot,.del .lot{color:inherit}
 .ctrl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:14px}
 select,input[type=search]{font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
 input[type=search]{min-width:200px}
@@ -157,6 +159,16 @@ const snapOf = (id, d) => DATA.snap.filter(r => r.etf === id && r.date === d);
 const lots = r => r.type === '期貨' ? r.shares : r.shares / 1000;
 const f2 = v => v.toFixed(2);
 const fz = v => v.toLocaleString('zh-TW', {maximumFractionDigits: 3});
+// shares shown as 「12,554 張 496 股」: whole 張 bold and colored, 零股 small and muted; futures stay in 口
+// v is in 張 (shares/1000) for stocks, or contracts for futures; signed adds +/−
+const lotNodes = (v, fut, signed) => {
+  const sg = v < 0 ? '−' : (signed && v > 0 ? '+' : '');
+  if (fut) return [el('b', sg + Math.abs(v).toLocaleString('zh-TW') + ' 口', 'fut')];
+  const sh = Math.round(Math.abs(v) * 1000), w = Math.floor(sh / 1000), odd = sh % 1000, out = [];
+  if (w || !odd) out.push(el('b', sg + w.toLocaleString('zh-TW') + ' 張', 'lot'));
+  if (odd) { if (out.length) out.push(' '); out.push(el('span', (w ? '' : sg) + odd + ' 股', 'odd')); }
+  return out;
+};
 const H = {}; const by = {};
 IDS.forEach(id => { H[id] = snapOf(id, latestOf(id)).filter(r => r.type === '股票' && r.weight > 0).sort((a,b) => b.weight - a.weight).map((r,i) => ({...r, w: r.weight, rank: i + 1})); by[id] = new Map(H[id].map(r => [r.code, r])); });
 const holders = new Map(); IDS.forEach(id => H[id].forEach(r => { if (!holders.has(r.code)) holders.set(r.code, {code: r.code, name: r.name, list: []}); holders.get(r.code).list.push({etf: id, w: r.w}); }));
@@ -249,10 +261,11 @@ function drawTrack() {
     const cls = {'加碼':'add','減碼':'del','新進':'newc','刪除':'del'}[r.kind] || '';
     const why = (r.kind === '加碼' || r.kind === '照比例加碼') && r.lw < r.pw ? '股數增加，但權重下降：股價表現比其他持股差' : '';
     const nm = el('td', r.name); nm.append(el('span', ' ' + r.code, 'note'));
-    const dTd = el('td', (r.d > 0 ? '+' : '') + fz(r.d) + (r.type === '期貨' ? ' 口' : ''), 'num ' + (r.d > 0 ? 'add' : r.d < 0 ? 'del' : ''));
+    const dTd = el('td', '', 'num ' + (r.d > 0 ? 'add' : r.d < 0 ? 'del' : '')); dTd.append(...lotNodes(r.d, r.type === '期貨', true));
     const w = el('td', f2(r.pw) + ' → ' + f2(r.lw), 'num'); if (why) { w.title = why; w.append(el('div', why, 'note')); }
     const k = el('td'); if (r.kind !== '不變') k.append(el('span', r.kind, 'tag ' + cls)); else k.textContent = '不變';
-    tr.append(nm, el('td', fz(r.pl), 'num'), el('td', fz(r.ll), 'num'), dTd, w, k); return tr; }));
+    const pTd = el('td', '', 'num'), lTd = el('td', '', 'num'); pTd.append(...lotNodes(r.pl, r.type === '期貨')); lTd.append(...lotNodes(r.ll, r.type === '期貨'));
+    tr.append(nm, pTd, lTd, dTd, w, k); return tr; }));
 }
 function drawHoldings() {
   const id = st.etf, c = CHG[id], q = $('h-q').value.trim().toLowerCase();
@@ -268,7 +281,8 @@ function drawHoldings() {
     const q2 = SK[r.code] || {}; const dash = v => (v === '' || v == null || isNaN(Number(v))) ? '—' : null;
     const chgCell = el('td', null, 'num');
     if (dash(q2.chg_pct)) chgCell.textContent = '—'; else { const v = Number(q2.chg_pct); chgCell.textContent = (v > 0 ? '+' : '') + f2(v); chgCell.style.color = v > 0 ? 'var(--bad)' : v < 0 ? 'var(--ok)' : ''; }
-    tr.append(el('td', r.rank, 'num'), el('td', r.code), nt, el('td', id === 'VOO' ? '—' : fz(lots(r)), 'num'), wt,
+    const sTd = el('td', '', 'num'); if (id === 'VOO') sTd.textContent = '—'; else sTd.append(...lotNodes(lots(r), r.type === '期貨'));
+    tr.append(el('td', r.rank, 'num'), el('td', r.code), nt, sTd, wt,
       el('td', dash(q2.close) ? '—' : f2(Number(q2.close)), 'num'), chgCell,
       el('td', dash(q2.pe) ? '—' : f2(Number(q2.pe)), 'num'), el('td', dash(q2.yield) ? '—' : f2(Number(q2.yield)), 'num'),
       el('td', others || '—', 'list')); return tr; }));
