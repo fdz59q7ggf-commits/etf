@@ -1,9 +1,12 @@
 """Build index.html from tools/page.tpl and data/*.csv."""
 import csv, datetime, json
+import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from derive_changes import derive  # noqa: E402
 
 
 def status_text(latest):
@@ -35,7 +38,8 @@ def main():
         return list(csv.DictReader(open(path, encoding='utf-8'))) if path.exists() else []
     data = json.dumps({'snap': snap, 'etfs': etfs, 'changes': changes,
                        'info': load('etf_info.csv'), 'div': load('dividends.csv'), 'hold': load('holders.csv'),
-                       'sect': load('sectors.csv'), 'perf': load('perf.csv')},
+                       'sect': load('sectors.csv'), 'perf': load('perf.csv'),
+                       'derived': derive(snap)},
                       ensure_ascii=False)
     # keep scraped text from closing the <script> tag or starting markup
     data = data.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')

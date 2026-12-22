@@ -51,6 +51,18 @@ pr = u.parse_perf(perf)
 check('perf: two rows of 10', len(pr) == 2 and all(len(r['values']) == 10 for r in pr))
 check('perf: since inception nav', pr[1]['basis'] == '淨值' and pr[1]['values'][-1] == '1987.84')
 
+import derive_changes as dc  # noqa: E402
+_base = [str(1000 + i) for i in range(12)]
+_s2 = _base[1:] + ['9001']
+def _rows(d, codes):
+    return [{'date': d, 'etf': 'X', 'code': c, 'name': 'N' + c, 'type': '股票'} for c in codes]
+_d = dc.derive(_rows('2026-12-14', _base) + _rows('2026-12-15', _base) + _rows('2026-12-16', _s2) + _rows('2026-12-17', _s2))
+check('derive: one entry, baseline before streak', len(_d) == 1 and _d[0]['from'] == '2026-12-15' and _d[0]['to'] == '2026-12-17')
+check('derive: added and removed', _d and _d[0]['added'] == ['N9001(9001)'] and _d[0]['removed'] == ['N1000(1000)'])
+check('derive: partial scrape skipped', dc.derive(_rows('2026-12-14', _base) + _rows('2026-12-15', ['1', '2'])) == [])
+check('derive: no change, nothing', dc.derive(_rows('2026-12-14', _base) + _rows('2026-12-15', _base)) == [])
+check('derive: full turnover skipped', dc.derive(_rows('2026-12-14', _base) + _rows('2026-12-15', ['x%d' % i for i in range(12)])) == [])
+
 if FAILS:
     print('FAILED:', ', '.join(FAILS))
     sys.exit(1)

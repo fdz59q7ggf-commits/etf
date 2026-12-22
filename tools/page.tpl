@@ -246,14 +246,25 @@ function drawHoldings() {
     const others = holders.get(r.code).list.filter(x => x.etf !== id).map(x => x.etf).join('、');
     tr.append(el('td', r.rank, 'num'), el('td', r.code), nt, el('td', fz(lots(r)), 'num'), wt, el('td', others || '—', 'list')); return tr; }));
 }
-function drawChg() {
-  const c = CHG[st.etf]; const box = $('chg'); box.replaceChildren();
+function drawChgManual(box) {
+  const c = CHG[st.etf];
   if (!c) { box.append(el('p', '沒有資料。', 'note')); return; }
   box.append(el('p', c.review + (c.effective && c.effective !== '—' ? '，' + c.effective + ' 生效' : '') + (c.note ? '。' + c.note : ''), 'note'));
   if (c.added) { const g = el('div', null, 'grid2'); const a = el('div'); a.append(el('div', '新增', 'note add')); const pa = el('div', null, 'pills'); c.added.split('、').forEach(s => pa.append(el('span', s, 'pill'))); a.append(pa);
     const d = el('div'); d.append(el('div', '刪除', 'note del')); const pd = el('div', null, 'pills'); c.removed.split('、').forEach(s => pd.append(el('span', s, 'pill'))); d.append(pd); g.append(a, d); box.append(g);
     if (c.source) { const p = el('p', '來源：', 'note'); const a2 = el('a', c.source); if (/^https:\/\//.test(c.url)) a2.href = c.url; a2.style.color = 'inherit'; p.append(a2); p.style.marginTop = '12px'; box.append(p); } }
 }
+// automatic 新進/刪除 from the daily holdings snapshots (observed dates, not official effective dates)
+function drawChgDerived(box) {
+  const dv = (DATA.derived || []).find(d => d.etf === st.etf);
+  if (!dv) return;
+  box.append(el('p', '自動比對（依每日持股資料）：' + dv.from + ' → ' + dv.to + '。這是觀察到的日期，不是官方生效日。', 'note'));
+  const g = el('div', null, 'grid2'); const a = el('div'); a.append(el('div', '新進（自動）', 'note add')); const pa = el('div', null, 'pills');
+  (dv.added.length ? dv.added : ['無']).forEach(x => pa.append(el('span', x, 'pill'))); a.append(pa);
+  const d = el('div'); d.append(el('div', '刪除（自動）', 'note del')); const pd = el('div', null, 'pills');
+  (dv.removed.length ? dv.removed : ['無']).forEach(x => pd.append(el('span', x, 'pill'))); d.append(pd); g.append(a, d); box.append(g);
+}
+function drawChg() { const box = $('chg'); box.replaceChildren(); drawChgManual(box); drawChgDerived(box); }
 $('t-prev').addEventListener('change', drawTrack); $('t-only').addEventListener('change', drawTrack); $('h-q').addEventListener('input', drawHoldings);
 
 // ---------- compare ----------
