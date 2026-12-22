@@ -28,6 +28,9 @@ jobs:
       - name: 更新股價（失敗不影響持股）
         continue-on-error: true
         run: python3 tools/update_stocks.py
+      - name: 更新 VOO（美股，非必要）
+        continue-on-error: true
+        run: python3 tools/update_voo.py
       - name: 重建網頁
         if: always()
         run: python3 tools/build_page.py

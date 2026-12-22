@@ -92,6 +92,12 @@ footer a{color:inherit}
 <p class="hint" id="hint"></p>
 
 <!-- 單檔 -->
+<section class="card" style="margin-top:16px" id="voo-card"><h2>美股 VOO（美元計價）</h2>
+<p class="note" id="voo-note"></p>
+<div class="scroll"><table><thead><tr><th>期間</th><th class="num">含息年化 %（USD）</th></tr></thead><tbody id="voo-ret"></tbody></table></div>
+<div class="note" style="margin-top:12px" id="voo-hold-t"></div>
+<div class="scroll tall"><table><thead><tr><th class="num">#</th><th>股票</th><th class="num">權重 %</th></tr></thead><tbody id="voo-hold"></tbody></table></div>
+</section>
 <main id="v-single">
 <div style="display:flex;flex-direction:column;gap:20px">
 <div class="kpis" id="kpis"></div>
@@ -441,8 +447,22 @@ function renderFund() {
 }
 
 // ---------- render ----------
+function drawVoo() {
+  const card = $('voo-card'); const ret = (DATA.voo_ret || [])[0]; const hold = DATA.voo_hold || [];
+  if (!ret && !hold.length) { card.hidden = true; return; }
+  card.hidden = false;
+  $('voo-note').textContent = '資料來源：報酬為 Yahoo Finance 調整後收盤價（含息），持股為 SEC N-PORT 申報（季末資料）。這是美元計價，不能直接和台股 ETF 的台幣報酬比較。';
+  const pv = v => (v === '' || v == null || isNaN(Number(v))) ? '—' : f2(Number(v)) + '%';
+  const labels = [['y1', '一年'], ['y3', '三年'], ['y5', '五年'], ['since', '成立以來（' + (ret && ret.since_date ? ret.since_date : '') + '起）']];
+  $('voo-ret').replaceChildren(...(ret ? labels.map(([k, l]) => { const tr = el('tr'); tr.append(el('td', l), el('td', pv(ret[k]), 'num')); return tr; }) : [])); 
+  const d = hold[0] ? hold[0].date : '';
+  $('voo-hold-t').textContent = '前 15 大持股（資料日期 ' + d + '）';
+  $('voo-hold').replaceChildren(...hold.slice(0, 15).map((r, i) => { const tr = el('tr'); tr.append(el('td', String(i + 1), 'num'), el('td', r.name), el('td', pv(r.pct), 'num')); return tr; }));
+}
+
 function render() {
   drawAnnOverview();
+  drawVoo();
   document.body.classList.toggle('cmp', st.mode === 'cmp');
   $('m-single').setAttribute('aria-pressed', st.mode === 'single'); $('m-cmp').setAttribute('aria-pressed', st.mode === 'cmp');
   $('v-single').hidden = st.mode !== 'single'; $('v-cmp').hidden = st.mode !== 'cmp';
