@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 RET = ROOT / 'data/voo_return.csv'
 HOLD = ROOT / 'data/voo_holdings.csv'
-UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36 etf-dashboard research'
+UA = 'etf-dashboard-bot (contact: github.com/fdz59q7ggf-commits/etf)'  # SEC asks for a descriptive User-Agent
 VOO_SERIES = 'S000002839'   # Vanguard S&P 500 ETF (series id in SEC filings)
 CIK = '0000036405'          # Vanguard Index Funds
 
@@ -57,7 +57,8 @@ def holdings():
     sub = json.loads(get(f'https://data.sec.gov/submissions/CIK{CIK}.json'))
     rec = sub['filings']['recent']
     items = [(rec['filingDate'][i], rec['accessionNumber'][i]) for i in range(len(rec['form'])) if rec['form'][i] == 'NPORT-P']
-    for filed, acc in items[:400]:
+    for filed, acc in items[:150]:
+        time.sleep(0.3)  # stay well under SEC's request-rate limit
         url = f'https://www.sec.gov/Archives/edgar/data/{int(CIK)}/{acc.replace("-", "")}/primary_doc.xml'
         head = get(url, n=6000)
         if f'<seriesId>{VOO_SERIES}</seriesId>' not in head:
