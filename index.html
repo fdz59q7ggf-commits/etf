@@ -88,6 +88,7 @@ footer a{color:inherit}
 
 <div><div class="modes" role="group" aria-label="檢視模式"><button id="m-single" aria-pressed="true">單檔檢視</button><button id="m-cmp" aria-pressed="false">多檔比較</button></div></div>
 <div class="chips" id="chips"></div>
+<section class="card" style="margin-top:16px"><h2>含息年化報酬（3 年）一覽</h2><p class="note">各檔淨值含息報酬的三年年化，由高到低。點上方卡片可以看單檔明細。</p><div class="hbars" id="ann-chart"></div></section>
 <p class="hint" id="hint"></p>
 
 <!-- 單檔 -->
@@ -108,8 +109,8 @@ footer a{color:inherit}
 <section class="card"><h2>完整持股</h2>
 <div class="ctrl"><input type="search" id="h-q" placeholder="搜尋股票名稱或代號" aria-label="搜尋持股"><span class="note" style="margin:0" id="h-count"></span></div>
 <div class="scroll tall"><table><thead><tr><th class="num">#</th><th>代號</th><th>股票</th><th class="num">張數</th><th class="num">權重 %</th><th>也被這些 ETF 持有</th></tr></thead><tbody id="holdings"></tbody></table></div></section>
-<section class="card"><h2>報酬與產業分布</h2><p class="note">報酬來自 MoneyDJ，含息；單位為百分比。產業分布為基金投資組合依產業的比例，資料日期見表內。</p><div class="grid2"><div><div class="note" id="perf-t"></div><div class="scroll"><table><thead><tr><th>期間</th><th class="num">市價</th><th class="num">淨值</th><th class="num">含息年化（淨值）</th></tr></thead><tbody id="perf"></tbody></table></div></div><div><div class="note" id="sect-t"></div><div class="scroll tall"><table><thead><tr><th>產業</th><th class="num">比例 %</th></tr></thead><tbody id="sect"></tbody></table></div></div></div></section>
-<section class="card"><h2>基金資訊：配息與受益人數</h2><p class="note">規模、費用、殖利率、受益人數來自 MoneyDJ；折溢價為最新一日（月均見上方）。</p><div class="grid2"><div><div class="note">配息紀錄</div><div class="scroll tall"><table><thead><tr><th>除息日</th><th>發放日</th><th class="num">配息</th><th class="num">年化配息率 %</th></tr></thead><tbody id="divs"></tbody></table></div></div><div><div class="note">受益人數（月）</div><div class="scroll tall"><table><thead><tr><th>月份</th><th class="num">受益人數</th><th class="num">月增率 %</th><th class="num">規模（億）</th></tr></thead><tbody id="holdn"></tbody></table></div></div></div></section>
+<section class="card"><h2>報酬與產業分布</h2><p class="note">報酬來自 MoneyDJ，含息；單位為百分比。產業分布為基金投資組合依產業的比例，資料日期見表內。</p><div class="hbars" id="sect-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note" id="perf-t"></div><div class="scroll"><table><thead><tr><th>期間</th><th class="num">市價</th><th class="num">淨值</th><th class="num">含息年化（淨值）</th></tr></thead><tbody id="perf"></tbody></table></div></div><div><div class="note" id="sect-t"></div><div class="scroll tall"><table><thead><tr><th>產業</th><th class="num">比例 %</th></tr></thead><tbody id="sect"></tbody></table></div></div></div></section>
+<section class="card"><h2>基金資訊：配息與受益人數</h2><p class="note">規模、費用、殖利率、受益人數來自 MoneyDJ；折溢價為最新一日（月均見上方）。</p><div class="note">近 12 次配息（每單位，元）</div><div class="hbars" id="div-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note">配息紀錄</div><div class="scroll tall"><table><thead><tr><th>除息日</th><th>發放日</th><th class="num">配息</th><th class="num">年化配息率 %</th></tr></thead><tbody id="divs"></tbody></table></div></div><div><div class="note">受益人數（月）</div><div class="scroll tall"><table><thead><tr><th>月份</th><th class="num">受益人數</th><th class="num">月增率 %</th><th class="num">規模（億）</th></tr></thead><tbody id="holdn"></tbody></table></div></div></div></section>
 <section class="card"><h2>最近一次成分股調整</h2><div id="chg"></div></section>
 </div>
 </main>
@@ -369,6 +370,19 @@ function annRet(id, key) {
   return x === '' ? null : x;
 }
 
+// horizontal bars (same look as the holdings chart); items: [{label, value, text}]
+function barRows(id, items) {
+  const box = $(id); const max = Math.max(0, ...items.map(i => i.value || 0));
+  box.replaceChildren(...items.map(it => { const row = el('div', null, 'hb');
+    const fill = el('div', null, 'fill'); fill.style.width = (max > 0 ? Math.max(0, it.value || 0) / max * 100 : 0).toFixed(1) + '%';
+    const trk = el('div', null, 'trk'); trk.append(fill);
+    row.append(el('span', it.label, 'lab'), trk, el('span', it.text, 'num')); return row; }));
+}
+function drawAnnOverview() {
+  const items = IDS.map(id => ({id, v: annRet(id, 'y3')})).filter(x => x.v != null).sort((a, b) => b.v - a.v);
+  barRows('ann-chart', items.map(x => ({label: x.id + ' ' + (META[x.id] ? META[x.id].name : ''), value: Math.max(0, x.v), text: f2(x.v) + '%'})));
+}
+
 function renderFund() {
   const id = st.etf;
   const info = (DATA.info || []).filter(r => r.etf === id).sort((a,b) => a.date < b.date ? 1 : -1)[0];
@@ -390,6 +404,8 @@ function renderFund() {
   $('divs').replaceChildren(...(divs.length ? divs.map(d => { const tr = el('tr');
     tr.append(el('td', d.ex_date), el('td', d.pay_date), el('td', Number(d.amount).toFixed(4), 'num'), el('td', pct(d.annual_yield), 'num')); return tr; })
     : [(() => { const tr = el('tr'); const td = el('td', '尚無配息資料', 'empty'); td.colSpan = 4; tr.append(td); return tr; })()]));
+  const recentDivs = divs.slice(0, 12).reverse();
+  barRows('div-bars', recentDivs.map(d => ({label: d.ex_date, value: Number(d.amount), text: Number(d.amount).toFixed(4)})));
   $('holdn').replaceChildren(...(hold.length ? hold.map(h => { const tr = el('tr');
     tr.append(el('td', h.month), el('td', Number(h.holders).toLocaleString('zh-TW'), 'num'), el('td', pct(h.growth), 'num'), el('td', (Number(h.aum_mn) / 100).toLocaleString('zh-TW', {maximumFractionDigits: 1}), 'num')); return tr; })
     : [(() => { const tr = el('tr'); const td = el('td', '尚無受益人數資料', 'empty'); td.colSpan = 4; tr.append(td); return tr; })()]));
@@ -405,11 +421,12 @@ function renderFund() {
     const an = years ? annualize(nv ? nv[k] : '', years) : '';
     tr.append(el('td', label), el('td', mk ? pv(mk[k]) : '—', 'num'), el('td', nv ? pv(nv[k]) : '—', 'num'), el('td', an === '' ? '—' : f2(an) + '%', 'num')); return tr; })
     : [(() => { const tr = el('tr'); const td = el('td', '尚無績效資料', 'empty'); td.colSpan = 4; tr.append(td); return tr; })()]));
-  // industry split of the latest date
+  // industry split of the latest date (bars filled after the table is built)
   const sect = (DATA.sect || []).filter(r => r.etf === id);
   const sd = sect.length ? sect.map(r => r.date).sort().pop() : '';
   const srows = sect.filter(r => r.date === sd).sort((a, b) => Number(b.pct) - Number(a.pct));
   $('sect-t').textContent = sd ? '資料日期：' + sd.replace(/-/g, '/') : '';
+  barRows('sect-bars', srows.map(r => ({label: r.sector, value: Number(r.pct), text: pv(r.pct)})));
   $('sect').replaceChildren(...(srows.length ? srows.map(r => { const tr = el('tr');
     tr.append(el('td', r.sector), el('td', pv(r.pct), 'num')); return tr; })
     : [(() => { const tr = el('tr'); const td = el('td', '尚無產業資料', 'empty'); td.colSpan = 2; tr.append(td); return tr; })()]));
@@ -417,6 +434,7 @@ function renderFund() {
 
 // ---------- render ----------
 function render() {
+  drawAnnOverview();
   document.body.classList.toggle('cmp', st.mode === 'cmp');
   $('m-single').setAttribute('aria-pressed', st.mode === 'single'); $('m-cmp').setAttribute('aria-pressed', st.mode === 'cmp');
   $('v-single').hidden = st.mode !== 'single'; $('v-cmp').hidden = st.mode !== 'cmp';
