@@ -243,7 +243,7 @@ def parse_perf(text):
         mm = re.search(basis + r'\((\d{1,2}/\d{1,2})\)((?:\s+(?:-?[\d,]+\.\d+|N/A)){10})', t)
         if mm:
             vals = ['' if v == 'N/A' else v.replace(',', '') for v in mm.group(2).split()]
-            rows.append({'basis': basis, 'values': vals})
+            rows.append({'basis': basis, 'md': mm.group(1), 'values': vals})
     return rows
 
 
@@ -287,7 +287,10 @@ def update_fund_info(etf, errors):
     try:
         sectors = parse_sectors(fetch_page(etf, 'Basic0007'))
         perf_rows = parse_perf(fetch_page(etf, 'Basic0008'))
-        perf = [{'etf': etf, 'date': nav['date'], 'basis': r['basis'], **dict(zip(PERF_KEYS, r['values']))}
+        # each row carries its own as-of date (市價 and 淨值 can differ by a trading day)
+        year = nav['date'][:4]
+        perf = [{'etf': etf, 'date': f"{year}-{int(r['md'].split('/')[0]):02d}-{int(r['md'].split('/')[1]):02d}",
+                 'basis': r['basis'], **dict(zip(PERF_KEYS, r['values']))}
                 for r in perf_rows if len(r['values']) == 10]
         if sectors:
             replace_etf_rows(SECT, etf, [{k: s[k] for k in ('date', 'sector', 'pct')} for s in sectors], SECT_FIELDS)

@@ -397,7 +397,7 @@ function renderFund() {
   const perfRows = (DATA.perf || []).filter(r => r.etf === id);
   const PERIODS = [['p1d','一日',0],['p1w','一週',0],['p1m','一個月',0],['p3m','三個月',0],['p6m','六個月',0],['p1y','一年',1],['p3y','三年',3],['p5y','五年',5],['p10y','十年',10],['since','成立以來',-1]];
   const mk = perfRows.find(r => r.basis === '市價'), nv = perfRows.find(r => r.basis === '淨值');
-  $('perf-t').textContent = perfRows.length ? '資料日期：' + perfRows[0].date : '';
+  $('perf-t').textContent = perfRows.length ? '資料日期：市價 ' + (mk ? mk.date.slice(5) : '—') + '，淨值 ' + (nv ? nv.date.slice(5) : '—') : '';
   const pv = v => (v === '' || v == null) ? '—' : f2(Number(v)) + '%';
   const yrs = nv ? yearsSinceInception(id, nv.date) : 0;
   $('perf').replaceChildren(...(perfRows.length ? PERIODS.map(([k, label, y]) => { const tr = el('tr');
