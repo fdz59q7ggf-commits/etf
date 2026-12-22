@@ -53,6 +53,7 @@ td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .add{color:var(--ok)}.del{color:var(--bad)}.newc{color:var(--new)}
 .lot{color:var(--accent);font-weight:700}.fut{font-weight:600}.odd{color:var(--muted);font-size:12px;font-weight:400}
 .add .lot,.del .lot{color:inherit}
+.sortbtn{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-decoration:underline dotted}
 .ctrl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:14px}
 select,input[type=search]{font:inherit;font-size:14px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--fg)}
 input[type=search]{min-width:200px}
@@ -106,7 +107,7 @@ footer a{color:inherit}
 <p class="note">用張數比較兩期快照：增加＝加碼、減少＝減碼；前期沒有＝新進、最新一期沒有或只剩 0＝刪除。期貨（如台指期）不是股票，另列為「期貨部位」，不計入加碼或減碼。「照比例加碼／減碼」是基金整體申購或贖回造成的，每檔都按比例買賣，經理人沒有特別操作（判斷方式：變動幅度接近全部持股的中位數）。權重變動可能只是股價漲跌：股數增加、權重卻下降，代表這檔股價表現比其他持股差。</p>
 <div class="ctrl"><label>和 <select id="t-prev" aria-label="比較的前期日期"></select> 比</label><span id="t-latest" class="note" style="margin:0"></span><label><input type="checkbox" id="t-only" checked> 只看有變動</label></div>
 <div class="stats" id="t-stats"></div>
-<div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">前期張</th><th class="num">最新張</th><th class="num">變動</th><th class="num">權重 %</th><th></th></tr></thead><tbody id="track"></tbody></table></div>
+<div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">前期張</th><th class="num">最新張</th><th class="num">變動</th><th class="num"><button type="button" id="t-pct" class="sortbtn">變動 %</button></th><th class="num">權重 %</th><th></th></tr></thead><tbody id="track"></tbody></table></div>
 </section>
 </div>
 <section class="card"><h2>完整持股</h2>
@@ -251,21 +252,28 @@ function compare(id, prevD) {
 }
 function drawTrack() {
   const id = st.etf, prev = $('t-prev').value, tb = $('track');
-  const msg = t => { const tr = el('tr'); const td = el('td', t, 'empty'); td.colSpan = 6; tr.append(td); tb.replaceChildren(tr); };
+  const msg = t => { const tr = el('tr'); const td = el('td', t, 'empty'); td.colSpan = 7; tr.append(td); tb.replaceChildren(tr); };
   if (!prev) { $('t-stats').replaceChildren(); return msg('目前只存了 ' + latestOf(id) + ' 一期，下次更新資料後就能比較。'); }
   const rows = compare(id, prev); const cnt = {}; rows.forEach(r => cnt[r.kind] = (cnt[r.kind] || 0) + 1);
   $('t-stats').replaceChildren(...[['加碼','add'],['減碼','del'],['照比例加碼',''],['照比例減碼',''],['期貨部位',''],['新進','newc'],['刪除','del'],['不變','']].map(([k,c]) => { const s = el('span', k, 'stat ' + c); s.append(el('b', cnt[k] || 0)); return s; }));
-  const show = $('t-only').checked ? rows.filter(r => r.kind !== '不變') : rows;
+  // 變動 %: change in shares relative to the earlier date; 新進/刪除 have no base, shown as —
+  rows.forEach(r => { r.pct = (r.pl > 0 && r.ll > 0) ? (r.ll - r.pl) / r.pl * 100 : null; });
+  let show = $('t-only').checked ? rows.filter(r => r.kind !== '不變') : rows;
+  if (st.trSort) { const {d} = st.trSort; show = [...show].sort((a, b) => {
+    if (a.pct == null || b.pct == null) return (a.pct == null) - (b.pct == null);
+    return (a.pct - b.pct) * d; }); }
+  $('t-pct').textContent = '變動 %' + (st.trSort ? (st.trSort.d < 0 ? ' ↓' : ' ↑') : '');
   if (!show.length) return msg('這兩期之間沒有張數變動。');
   tb.replaceChildren(...show.map(r => { const tr = el('tr');
     const cls = {'加碼':'add','減碼':'del','新進':'newc','刪除':'del'}[r.kind] || '';
     const why = (r.kind === '加碼' || r.kind === '照比例加碼') && r.lw < r.pw ? '股數增加，但權重下降：股價表現比其他持股差' : '';
     const nm = el('td', r.name); nm.append(el('span', ' ' + r.code, 'note'));
     const dTd = el('td', '', 'num ' + (r.d > 0 ? 'add' : r.d < 0 ? 'del' : '')); dTd.append(...lotNodes(r.d, r.type === '期貨', true));
+    const pc = el('td', r.pct == null ? '—' : (r.pct > 0 ? '+' : '') + f2(r.pct) + '%', 'num ' + (r.pct == null ? '' : r.pct > 0 ? 'add' : r.pct < 0 ? 'del' : ''));
     const w = el('td', f2(r.pw) + ' → ' + f2(r.lw), 'num'); if (why) { w.title = why; w.append(el('div', why, 'note')); }
     const k = el('td'); if (r.kind !== '不變') k.append(el('span', r.kind, 'tag ' + cls)); else k.textContent = '不變';
     const pTd = el('td', '', 'num'), lTd = el('td', '', 'num'); pTd.append(...lotNodes(r.pl, r.type === '期貨')); lTd.append(...lotNodes(r.ll, r.type === '期貨'));
-    tr.append(nm, pTd, lTd, dTd, w, k); return tr; }));
+    tr.append(nm, pTd, lTd, dTd, pc, w, k); return tr; }));
 }
 function drawHoldings() {
   const id = st.etf, c = CHG[id], q = $('h-q').value.trim().toLowerCase();
@@ -306,7 +314,8 @@ function drawChgDerived(box) {
   (dv.removed.length ? dv.removed : ['無']).forEach(x => pd.append(el('span', x, 'pill'))); d.append(pd); g.append(a, d); box.append(g);
 }
 function drawChg() { const box = $('chg'); box.replaceChildren(); drawChgManual(box); drawChgDerived(box); }
-$('t-prev').addEventListener('change', drawTrack); $('t-only').addEventListener('change', drawTrack); $('h-q').addEventListener('input', drawHoldings);
+$('t-prev').addEventListener('change', drawTrack); $('t-only').addEventListener('change', drawTrack);
+$('t-pct').addEventListener('click', () => { const c = st.trSort ? st.trSort.d : 0; st.trSort = c === 0 ? {d: -1} : c === -1 ? {d: 1} : null; drawTrack(); }); $('h-q').addEventListener('input', drawHoldings);
 
 // ---------- compare ----------
 function renderCmp() {
