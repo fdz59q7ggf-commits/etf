@@ -5,7 +5,7 @@ etf,name,issuer,index,style,date,source,url
 00919,群益台灣精選高息,群益投信,臺灣指數公司特選臺灣上市上櫃精選高息指數,高股息,2026-12-21,MoneyDJ 全部持股,https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00919.TW
 00929,復華台灣科技優息,復華投信,臺灣指數公司特選臺灣上市上櫃科技優息指數,科技高息,2026-12-21,MoneyDJ 全部持股,https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00929.TW
 00981A,主動統一台股增長,統一投信,主動式（無追蹤指數）,主動式,2026-12-21,MoneyDJ 全部持股；12/14、12/18 取自使用者提供的追蹤表,https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00981A.TW
-00403A,主動統一升級50,統一投信,主動式（無指數）,主動式,,MoneyDJ 全部持股,https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00403A.TW
-00991A,主動復華未來50,復華投信,主動式（無指數）,主動式,,MoneyDJ 全部持股,https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00991A.TW
-009816,凱基台灣TOP50,凱基投信,台灣 TOP50,市值型,,MoneyDJ 全部持股,https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=009816.TW
-00713,元大台灣高息低波,元大投信,高息低波,高股息,,MoneyDJ 全部持股,https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00713.TW
+00403A,主動統一升級50,統一投信,主動式（無基準指數）,主動式,,MoneyDJ 全部持股,https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00403A.TW
+00991A,主動復華未來50,復華投信,主動式（無基準指數）,主動式,,MoneyDJ 全部持股,https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00991A.TW
+009816,凱基台灣TOP50,凱基投信,臺灣指數公司特選臺灣,市值型,,MoneyDJ 全部持股,https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=009816.TW
+00713,元大台灣高息低波,元大投信,台灣指數公司特選高股息低波動指數,高股息,,MoneyDJ 全部持股,https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00713.TW
