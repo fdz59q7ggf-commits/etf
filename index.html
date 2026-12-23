@@ -117,6 +117,7 @@ footer a{color:inherit}
 <section class="card tw-only"><h2>報酬與產業分布</h2><p class="note">報酬來自 MoneyDJ，含息；單位為百分比。產業分布依每日持股權重計算（產業別來自證交所、櫃買中心的公司資料），日期與持股一致。「未分類」是查不到產業別的股票；「期貨與現金」是期貨和現金部位，不屬於股票。</p><div class="hbars" id="sect-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note" id="perf-t"></div><div class="scroll"><table><thead><tr><th>期間</th><th class="num">市價</th><th class="num">淨值</th><th class="num">含息年化（淨值）</th></tr></thead><tbody id="perf"></tbody></table></div></div><div><div class="note" id="sect-t"></div><div class="scroll tall"><table><thead><tr><th>產業</th><th class="num">比例 %</th></tr></thead><tbody id="sect"></tbody></table></div></div></div></section>
 <section class="card tw-only"><h2>基金資訊：配息與受益人數</h2><p class="note">規模、費用、殖利率、受益人數來自 MoneyDJ；折溢價為最新一日（月均見上方）。</p><div class="note">近 12 次配息（每單位，元）</div><div class="hbars" id="div-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note">配息紀錄</div><div class="scroll tall"><table><thead><tr><th>除息日</th><th>發放日</th><th class="num">配息</th><th class="num">年化配息率 %</th></tr></thead><tbody id="divs"></tbody></table></div></div><div><div class="note">受益人數（月）</div><div class="scroll tall"><table><thead><tr><th>月份</th><th class="num">受益人數</th><th class="num">月增率 %</th><th class="num">規模（億）</th></tr></thead><tbody id="holdn"></tbody></table></div></div></div></section>
 <section class="card"><h2>最近一次成分股調整</h2><div id="chg"></div></section>
+<section class="card"><h2>基本資料</h2><div class="kpis" id="kpis3"></div></section>
 </div>
 </main>
 
@@ -210,11 +211,13 @@ function renderSingle() {
   let best = null; IDS.forEach(o => { if (o === id) return; const x = overlap(id, o); if (!best || x.overlap > best.overlap) best = {...x, o}; });
   const c = CHG[id];
   $('kpis').replaceChildren(
-    kpi('持股檔數', h.length + ' 檔', e.index),
+    kpi(id === 'VOO' ? '含息年化（3 年，美元）' : '含息年化報酬（3 年）', annRet(id, 'y3') == null ? '—' : f2(annRet(id, 'y3')) + '%', id === 'VOO' ? 'Yahoo 調整後收盤價' : '年化，含配息'),
+    kpi(id === 'VOO' ? '含息年化（成立以來，美元）' : '含息年化報酬（成立以來）', annRet(id, 'since') == null ? '—' : f2(annRet(id, 'since')) + '%', '年化，含配息'),
     kpi('最大持股', h[0].name, '權重 ' + f2(h[0].w) + '%'),
     kpi('前十大合計', f2(top10) + '%', top10 > 60 ? '集中度高' : top10 > 45 ? '集中度中等' : '分散'),
-    id === 'VOO' ? kpi('含息年化（3 年，美元）', annRet('VOO', 'y3') == null ? '—' : f2(annRet('VOO', 'y3')) + '%', 'Yahoo 調整後收盤價') : kpi('最像哪一檔', best.o, '重疊權重 ' + f2(best.overlap) + '%'),
-    kpi('最近換股', id === 'VOO' ? '無（指數型）' : (c ? (c.effective === '—' ? '主動調整' : c.effective) : '—'), c ? c.review : ''));
+    kpi('最近換股', id === 'VOO' ? '無（指數型）' : (c ? (c.effective === '—' ? '主動調整' : c.effective) : '—'), c ? c.review : ''),
+    ...(id === 'VOO' ? [] : [kpi('最像哪一檔', best.o, '重疊權重 ' + f2(best.overlap) + '%')]));
+  $('kpis3').replaceChildren(kpi('持股檔數', h.length + ' 檔', e.index), kpi('追蹤指數', e.index || '—', ''));
   // bars
   const top = h.slice(0, 15); const rest = h.slice(15).reduce((s,r) => s + r.w, 0); const mx = Math.max(top[0].w, rest);
   $('hb-note').textContent = '其餘 ' + Math.max(0, h.length - 15) + ' 檔合計 ' + f2(rest) + '%。';
@@ -440,16 +443,12 @@ function renderFund() {
   const hold = (DATA.hold || []).filter(r => r.etf === id).sort((a,b) => a.month < b.month ? 1 : -1);
   const pct = v => (v === '' || v == null) ? '—' : f2(Number(v)) + '%';
   if (info) {
-    const a3 = annRet(id, 'y3'), as = annRet(id, 'since');
     $('kpis2').replaceChildren(
-      kpi('含息年化報酬（3 年）', a3 == null ? '—' : f2(a3) + '%', '年化，含配息'),
-      kpi('含息年化報酬（成立以來）', as == null ? '—' : f2(as) + '%', '年化，含配息'),
-      kpi('基金規模', info.aum ? (Number(info.aum) / 100).toLocaleString('zh-TW', {maximumFractionDigits: 1}) + ' 億' : '—', '截至 ' + (info.holders_month || info.date)),
       kpi('折溢價（最新）', pct(info.premium), '月均 ' + pct(info.premium_avg)),
       kpi('殖利率', pct(info.yield), '依近期配息'),
-      kpi('總管理費用', pct(info.total_fee), '經理費 ' + pct(info.mgmt_fee)),
-      kpi('受益人數', info.holders ? Number(info.holders).toLocaleString('zh-TW') : '—', info.holders_month || ''),
-      kpi('成立日', info.inception || '—', '上市 ' + (info.listed || '—')));
+      kpi('基金規模', info.aum ? (Number(info.aum) / 100).toLocaleString('zh-TW', {maximumFractionDigits: 1}) + ' 億' : '—', '截至 ' + (info.holders_month || info.date)),
+      kpi('受益人數', info.holders ? Number(info.holders).toLocaleString('zh-TW') : '—', info.holders_month || ''));
+    $('kpis3').append(kpi('總管理費用', pct(info.total_fee), '經理費 ' + pct(info.mgmt_fee)), kpi('成立日', info.inception || '—', '上市 ' + (info.listed || '—')));
   } else { $('kpis2').replaceChildren(); }
   $('divs').replaceChildren(...(divs.length ? divs.map(d => { const tr = el('tr');
     tr.append(el('td', d.ex_date), el('td', d.pay_date), el('td', Number(d.amount).toFixed(4), 'num'), el('td', pct(d.annual_yield), 'num')); return tr; })
