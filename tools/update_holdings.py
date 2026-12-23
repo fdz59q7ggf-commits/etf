@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SNAP = ROOT / 'data/snapshots.csv'
 STATUS = ROOT / 'data/status.json'
-ETFS = ['0050', '0056', '00878', '00919', '00929', '00981A']
+ETFS = ['0050', '0056', '00878', '00919', '00929', '00981A', '00403A', '00991A', '009816', '00713']
 FIELDS = ['date', 'etf', 'code', 'name', 'type', 'shares', 'weight']
 UA = 'Mozilla/5.0 (compatible; etf-holdings-tracker/1.0)'
 

@@ -436,7 +436,10 @@ function annRet(id, key) {
   if (id === 'VOO') { const r = (DATA.voo_ret || [])[0]; const v = r ? Number(r[key]) : NaN; return isNaN(v) ? null : v; }
   const nv = (DATA.perf || []).find(r => r.etf === id && r.basis === '淨值');
   if (!nv) return null;
-  const spec = {y1: ['p1y', 1], y3: ['p3y', 3], y5: ['p5y', 5], since: ['since', yearsSinceInception(id, nv.date)]}[key];
+  // no annualized figure unless the fund has existed for the whole period (no short-period 年化)
+  const yrs = yearsSinceInception(id, nv.date);
+  const spec = {y1: ['p1y', 1], y3: ['p3y', 3], y5: ['p5y', 5], since: ['since', yrs]}[key];
+  if (!spec || !(yrs >= spec[1]) || (key === 'since' && yrs < 1)) return null;
   const x = annualize(nv[spec[0]], spec[1]);
   return x === '' ? null : x;
 }

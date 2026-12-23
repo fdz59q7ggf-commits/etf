@@ -76,6 +76,9 @@ def main():
                      'url': 'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000036405&type=NPORT'})
         changes.append({'etf': 'VOO', 'review': '指數型基金，無定期換股公告；持股以季末申報為準', 'effective': '—',
                         'note': '', 'added': '', 'removed': '', 'source': 'SEC N-PORT', 'url': ''})
+    # an ETF shows up only once it has holdings data, so a failed first scrape never leaves an empty card
+    have = {r['etf'] for r in snap}
+    etfs = [e for e in etfs if e['etf'] in have]
     latest = max(r['date'] for r in snap).replace('-', '/')
     imap = {r['code']: r['industry'] for r in load_csv('industry_map.csv')}
     sect = derive_sectors(snap, imap)
