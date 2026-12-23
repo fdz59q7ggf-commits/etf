@@ -45,6 +45,7 @@ body.cmp .chip[aria-pressed="true"] .chk{background:var(--accent);border-color:v
 .tall{max-height:none}
 .more{margin:4px 0;padding:6px 14px;border:1px solid var(--line);background:var(--soft);color:var(--fg);border-radius:8px;font:inherit;font-size:13px;cursor:pointer}
 .nmcol{position:sticky;left:0;background:var(--panel);z-index:1}
+#cmp-perf td:first-child,#cmp-head th:first-child,.hm th:first-child,#pair td:first-child,#pair th:first-child,#common td:first-child,#cmhead th:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel)}
 td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
