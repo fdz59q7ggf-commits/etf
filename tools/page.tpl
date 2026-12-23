@@ -43,6 +43,7 @@ body.cmp .chip[aria-pressed="true"] .chk{background:var(--accent);border-color:v
 @media (max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .scroll{overflow-x:auto}
 .tall{max-height:none}
+.more{margin:4px 0;padding:6px 14px;border:1px solid var(--line);background:var(--soft);color:var(--fg);border-radius:8px;font:inherit;font-size:13px;cursor:pointer}
 .nmcol{position:sticky;left:0;background:var(--panel);z-index:1}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel)}
@@ -255,6 +256,22 @@ function compare(id, prevD) {
   });
   return rows.sort((a, b) => a.o - b.o || Math.abs(b.d) - Math.abs(a.d) || b.lw - a.lw);
 }
+// Long tables show the first LIM rows; a button expands them and collapses back to the table's top.
+const LIM = 15;
+function capRows(trs, key, tb) {
+  if (trs.length <= LIM) return trs;
+  st.expand = st.expand || {};
+  const open = !!st.expand[key];
+  const tr = el('tr'), td = el('td'); td.colSpan = tb.closest('table').tHead.rows[0].cells.length;
+  const btn = el('button', open ? '收合' : '顯示全部 ' + trs.length + ' 檔', 'more'); btn.type = 'button';
+  btn.addEventListener('click', () => {
+    const sec = tb.closest('section'); st.expand[key] = !open;
+    if (key === 'track') drawTrack(); else drawHoldings();
+    if (open && sec && sec.scrollIntoView) sec.scrollIntoView({block: 'start'});
+  });
+  td.append(btn); tr.append(td);
+  return [...(open ? trs : trs.slice(0, LIM)), tr];
+}
 function drawTrack() {
   const id = st.etf, prev = $('t-prev').value, tb = $('track');
   const msg = t => { const tr = el('tr'); const td = el('td', t, 'empty'); td.colSpan = 7; tr.append(td); tb.replaceChildren(tr); };
@@ -269,7 +286,7 @@ function drawTrack() {
     return (a.pct - b.pct) * d; }); }
   $('t-pct').textContent = '變動 %' + (st.trSort ? (st.trSort.d < 0 ? ' ↓' : ' ↑') : '');
   if (!show.length) return msg('這兩期之間沒有張數變動。');
-  tb.replaceChildren(...show.map(r => { const tr = el('tr');
+  tb.replaceChildren(...capRows(show.map(r => { const tr = el('tr');
     const cls = {'加碼':'add','減碼':'del','新進':'newc','刪除':'del'}[r.kind] || '';
     const nm = el('td', r.name, 'nmcol'); nm.append(el('span', ' ' + r.code, 'note'));
     const dTd = el('td', '', 'num ' + (r.d > 0 ? 'add' : r.d < 0 ? 'del' : '')); dTd.append(...lotNodes(r.d, r.type === '期貨', true));
@@ -277,7 +294,7 @@ function drawTrack() {
     const w = el('td', f2(r.pw) + ' → ' + f2(r.lw), 'num');
     const k = el('td'); if (r.kind !== '不變') k.append(el('span', r.kind, 'tag ' + cls)); else k.textContent = '不變';
     const pTd = el('td', '', 'num'), lTd = el('td', '', 'num'); pTd.append(...lotNodes(r.pl, r.type === '期貨')); lTd.append(...lotNodes(r.ll, r.type === '期貨'));
-    tr.append(nm, pTd, lTd, dTd, pc, w, k); return tr; }));
+    tr.append(nm, pTd, lTd, dTd, pc, w, k); return tr; }), 'track', tb));
 }
 function drawHoldings() {
   const id = st.etf, c = CHG[id], q = $('h-q').value.trim().toLowerCase();
@@ -285,7 +302,7 @@ function drawHoldings() {
   const SK = {}; (DATA.stocks || []).forEach(r => SK[r.code] = r);
   const sd = (DATA.stocks || [])[0] ? (DATA.stocks[0].date || '').replace(/-/g, '/') : '';
   $('h-count').textContent = '共 ' + H[id].length + ' 檔' + (q ? '，符合 ' + rows.length + ' 檔' : '') + (sd && id !== 'VOO' ? '；股價資料日期 ' + sd + '（上市、上櫃收盤）' : '') + (id === 'VOO' ? '；持股來自 SEC N-PORT，報告日 ' + (H[id][0] ? (DATA.etfs.find(e => e.etf === 'VOO') || {}).date : '') : '');
-  $('holdings').replaceChildren(...rows.map(r => { const tr = el('tr'); const nt = el('td', r.name);
+  $('holdings').replaceChildren(...capRows(rows.map(r => { const tr = el('tr'); const nt = el('td', r.name);
     if (c && has(c.added, r.code, r.name)) nt.append(el('span', '新增', 'tag add'));
     if (c && has(c.removed, r.code, r.name)) nt.append(el('span', '已刪除・過渡中', 'tag del'));
     const wt = el('td', null, 'num'); const bar = el('span', null, 'bar'); bar.style.width = Math.max(2, Math.round(r.w / mx * 100)) + 'px'; wt.append(bar, el('span', f2(r.w)));
@@ -297,7 +314,7 @@ function drawHoldings() {
     tr.append(el('td', r.rank, 'num'), el('td', r.code), nt, sTd, wt,
       el('td', dash(q2.close) ? '—' : f2(Number(q2.close)), 'num'), chgCell,
       el('td', dash(q2.pe) ? '—' : f2(Number(q2.pe)), 'num'), el('td', dash(q2.yield) ? '—' : f2(Number(q2.yield)), 'num'),
-      el('td', others || '—', 'list')); return tr; }));
+      el('td', others || '—', 'list')); return tr; }), 'holdings', $('holdings')));
 }
 function drawChgManual(box) {
   const c = CHG[st.etf];
