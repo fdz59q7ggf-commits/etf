@@ -100,16 +100,14 @@ footer a{color:inherit}
 <main id="v-single">
 <div style="display:flex;flex-direction:column;gap:20px">
 <div class="kpis" id="kpis"></div>
-<div class="kpis tw-only" id="kpis2"></div>
-<p class="note">「前十大合計」超過 60% 標示為集中度高、45% 至 60% 為中等、低於 45% 為分散，這是經驗上的粗略標準，不是官方定義。期貨等非股票部位不計入前十大。</p>
 <div class="grid2">
-<section class="card"><h2>權重最高的 15 檔</h2><p class="note" id="hb-note"></p><div class="hbars" id="hbars"></div></section>
 <section class="card tw-only"><h2>持股異動追蹤</h2>
 <details class="explain"><summary>說明</summary><div class="note">用張數比較兩期快照：增加＝加碼、減少＝減碼；前期沒有＝新進、最新一期沒有或只剩 0＝刪除。「照比例加碼／減碼」是基金申購或贖回造成的，每檔按比例買賣，經理人沒有特別操作（變動幅度接近全部持股的中位數）。期貨不是股票，另列為「期貨部位」。權重變動可能只是股價漲跌：股數增加、權重卻下降，代表這檔股價表現比其他持股差。</div></details>
 <div class="ctrl"><label>和 <select id="t-prev" aria-label="比較的前期日期"></select> 比</label><span id="t-latest" class="note" style="margin:0"></span><label><input type="checkbox" id="t-only" checked> 只看有變動</label></div>
 <div class="stats" id="t-stats"></div>
 <div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">前期張</th><th class="num">最新張</th><th class="num">變動</th><th class="num"><button type="button" id="t-pct" class="sortbtn">變動 %</button></th><th class="num">權重 %</th><th></th></tr></thead><tbody id="track"></tbody></table></div>
 </section>
+<section class="card"><h2>權重最高的 15 檔</h2><p class="note" id="hb-note"></p><div class="hbars" id="hbars"></div></section>
 </div>
 <section class="card"><h2>完整持股</h2>
 <div class="ctrl"><input type="search" id="h-q" placeholder="搜尋股票名稱或代號" aria-label="搜尋持股"><span class="note" style="margin:0" id="h-count"></span></div>
@@ -117,6 +115,9 @@ footer a{color:inherit}
 <section class="card tw-only"><h2>報酬與產業分布</h2><p class="note">報酬來自 MoneyDJ，含息；單位為百分比。產業分布依每日持股權重計算（產業別來自證交所、櫃買中心的公司資料），日期與持股一致。「未分類」是查不到產業別的股票；「期貨與現金」是期貨和現金部位，不屬於股票。</p><div class="hbars" id="sect-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note" id="perf-t"></div><div class="scroll"><table><thead><tr><th>期間</th><th class="num">市價</th><th class="num">淨值</th><th class="num">含息年化（淨值）</th></tr></thead><tbody id="perf"></tbody></table></div></div><div><div class="note" id="sect-t"></div><div class="scroll tall"><table><thead><tr><th>產業</th><th class="num">比例 %</th></tr></thead><tbody id="sect"></tbody></table></div></div></div></section>
 <section class="card tw-only"><h2>基金資訊：配息與受益人數</h2><p class="note">規模、費用、殖利率、受益人數來自 MoneyDJ；折溢價為最新一日（月均見上方）。</p><div class="note">近 12 次配息（每單位，元）</div><div class="hbars" id="div-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note">配息紀錄</div><div class="scroll tall"><table><thead><tr><th>除息日</th><th>發放日</th><th class="num">配息</th><th class="num">年化配息率 %</th></tr></thead><tbody id="divs"></tbody></table></div></div><div><div class="note">受益人數（月）</div><div class="scroll tall"><table><thead><tr><th>月份</th><th class="num">受益人數</th><th class="num">月增率 %</th><th class="num">規模（億）</th></tr></thead><tbody id="holdn"></tbody></table></div></div></div></section>
 <section class="card"><h2>最近一次成分股調整</h2><div id="chg"></div></section>
+<div class="kpis" id="kpis-mid"></div>
+<div class="kpis tw-only" id="kpis2"></div>
+<details class="explain"><summary>說明</summary><div class="note">「前十大合計」超過 60% 標示為集中度高、45% 至 60% 為中等、低於 45% 為分散，這是經驗上的粗略標準，不是官方定義。期貨等非股票部位不計入前十大。</div></details>
 <section class="card"><h2>基本資料</h2><div class="kpis" id="kpis3"></div></section>
 </div>
 </main>
@@ -210,13 +211,12 @@ function renderSingle() {
   const top10 = h.slice(0,10).reduce((s,r) => s + r.w, 0);
   let best = null; IDS.forEach(o => { if (o === id) return; const x = overlap(id, o); if (!best || x.overlap > best.overlap) best = {...x, o}; });
   const c = CHG[id];
-  $('kpis').replaceChildren(
-    kpi(id === 'VOO' ? '含息年化（3 年，美元）' : '含息年化報酬（3 年）', annRet(id, 'y3') == null ? '—' : f2(annRet(id, 'y3')) + '%', id === 'VOO' ? 'Yahoo 調整後收盤價' : '年化，含配息'),
-    kpi(id === 'VOO' ? '含息年化（成立以來，美元）' : '含息年化報酬（成立以來）', annRet(id, 'since') == null ? '—' : f2(annRet(id, 'since')) + '%', '年化，含配息'),
+  $('kpis-mid').replaceChildren(
     kpi('最大持股', h[0].name, '權重 ' + f2(h[0].w) + '%'),
     kpi('前十大合計', f2(top10) + '%', top10 > 60 ? '集中度高' : top10 > 45 ? '集中度中等' : '分散'),
     kpi('最近換股', id === 'VOO' ? '無（指數型）' : (c ? (c.effective === '—' ? '主動調整' : c.effective) : '—'), c ? c.review : ''),
     ...(id === 'VOO' ? [] : [kpi('最像哪一檔', best.o, '重疊權重 ' + f2(best.overlap) + '%')]));
+  $('kpis').replaceChildren(kpi(id === 'VOO' ? '含息年化（3 年，美元）' : '含息年化報酬（3 年）', annRet(id, 'y3') == null ? '—' : f2(annRet(id, 'y3')) + '%', id === 'VOO' ? 'Yahoo 調整後收盤價' : '年化，含配息'), kpi(id === 'VOO' ? '含息年化（成立以來，美元）' : '含息年化報酬（成立以來）', annRet(id, 'since') == null ? '—' : f2(annRet(id, 'since')) + '%', '年化，含配息'));
   $('kpis3').replaceChildren(kpi('持股檔數', h.length + ' 檔', e.index), kpi('追蹤指數', e.index || '—', ''));
   // bars
   const top = h.slice(0, 15); const rest = h.slice(15).reduce((s,r) => s + r.w, 0); const mx = Math.max(top[0].w, rest);
