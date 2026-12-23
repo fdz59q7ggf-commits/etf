@@ -147,9 +147,13 @@ footer a{color:inherit}
 </main>
 
 <footer>
-<div>持股來源：MoneyDJ 全部持股（<a href="https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=0050.TW">0050</a>、<a href="https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=0056.TW">0056</a>、<a href="https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00878.TW">00878</a>、<a href="https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00919.TW">00919</a>、<a href="https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00929.TW">00929</a>、<a href="https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=00981A.TW">00981A</a>），皆為最新一期；00981A 的 12/14、12/18 取自自建追蹤表。</div>
-<div>換股來源：<a href="https://www.managertoday.com.tw/articles/view/72307">經理人 2026/12/04</a>、<a href="https://ec.ltn.com.tw/article/breakingnews/5674792">自由時報 2026/12/16</a>、<a href="https://www.businesstoday.com.tw/article/category/183013/post/202606270004/">今周刊 2026/06/27</a>。</div>
-<div>收盤後公開快照，非盤中即時持股；期貨部位不列入權重排行與重疊。第三方網站數字可能與投信官網有時間差，以投信公告為準。本頁為資料整理，不構成投資建議。</div>
+<div>資料來源：MoneyDJ、SEC（VOO）、證交所與櫃買中心｜收盤後資料，以投信公告為準，不構成投資建議。</div>
+<details class="explain"><summary>資料說明</summary><div class="note">
+<p>持股與基金資料來自 MoneyDJ 全部持股，皆為各檔最新一期；VOO 持股來自 SEC N-PORT（季末申報），含息年化來自 Yahoo 調整後收盤價。股價與產業別來自證交所、櫃買中心。</p>
+<p>00981A 的 12/14、12/18 持股取自自建追蹤表。</p>
+<p>換股來源：<a href="https://www.managertoday.com.tw/articles/view/72307">經理人 2026/12/04</a>、<a href="https://ec.ltn.com.tw/article/breakingnews/5674792">自由時報 2026/12/16</a>、<a href="https://www.businesstoday.com.tw/article/category/183013/post/202606270004/">今周刊 2026/06/27</a>。</p>
+<p>收盤後公開快照，非盤中即時持股；期貨部位不列入權重排行與重疊。第三方網站數字可能與投信官網有時間差，以投信公告為準。</p>
+</div></details>
 </footer>
 </div>
 <script>
