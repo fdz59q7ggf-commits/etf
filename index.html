@@ -42,7 +42,8 @@ body.cmp .chip[aria-pressed="true"] .chk{background:var(--accent);border-color:v
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
 @media (max-width:820px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .scroll{overflow-x:auto}
-.tall{max-height:520px;overflow:auto}
+.tall{max-height:none}
+.nmcol{position:sticky;left:0;background:var(--panel);z-index:1}
 table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel)}
 td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -105,7 +106,7 @@ footer a{color:inherit}
 <details class="explain"><summary>說明</summary><div class="note">用張數比較兩期快照：增加＝加碼、減少＝減碼；前期沒有＝新進、最新一期沒有或只剩 0＝刪除。「照比例加碼／減碼」是基金申購或贖回造成的，每檔按比例買賣，經理人沒有特別操作（變動幅度接近全部持股的中位數）。期貨不是股票，另列為「期貨部位」。權重變動可能只是股價漲跌：股數增加、權重卻下降，代表這檔股價表現比其他持股差。</div></details>
 <div class="ctrl"><label>和 <select id="t-prev" aria-label="比較的前期日期"></select> 比</label><span id="t-latest" class="note" style="margin:0"></span><label><input type="checkbox" id="t-only" checked> 只看有變動</label></div>
 <div class="stats" id="t-stats"></div>
-<div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">前期張</th><th class="num">最新張</th><th class="num">變動</th><th class="num"><button type="button" id="t-pct" class="sortbtn">變動 %</button></th><th class="num">權重 %</th><th></th></tr></thead><tbody id="track"></tbody></table></div>
+<div class="scroll tall"><table><thead><tr><th class="nmcol">股票</th><th class="num">前期張</th><th class="num">最新張</th><th class="num">變動</th><th class="num"><button type="button" id="t-pct" class="sortbtn">變動 %</button></th><th class="num">權重 %</th><th></th></tr></thead><tbody id="track"></tbody></table></div>
 </section>
 <section class="card"><h2>權重最高的 15 檔</h2><p class="note" id="hb-note"></p><div class="hbars" id="hbars"></div></section>
 </div>
@@ -270,7 +271,7 @@ function drawTrack() {
   if (!show.length) return msg('這兩期之間沒有張數變動。');
   tb.replaceChildren(...show.map(r => { const tr = el('tr');
     const cls = {'加碼':'add','減碼':'del','新進':'newc','刪除':'del'}[r.kind] || '';
-    const nm = el('td', r.name); nm.append(el('span', ' ' + r.code, 'note'));
+    const nm = el('td', r.name, 'nmcol'); nm.append(el('span', ' ' + r.code, 'note'));
     const dTd = el('td', '', 'num ' + (r.d > 0 ? 'add' : r.d < 0 ? 'del' : '')); dTd.append(...lotNodes(r.d, r.type === '期貨', true));
     const pc = el('td', r.pct == null ? '—' : (r.pct > 0 ? '+' : '') + f2(r.pct) + '%', 'num ' + (r.pct == null ? '' : r.pct > 0 ? 'add' : r.pct < 0 ? 'del' : ''));
     const w = el('td', f2(r.pw) + ' → ' + f2(r.lw), 'num');
