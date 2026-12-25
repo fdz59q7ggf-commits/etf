@@ -1,7 +1,4 @@
 {
-  "checked_at": "2026-12-25 20:18",
-  "errors": [
-    "0056 基金資訊: NAV table not found",
-    "00878 基金資訊: basic info parse failed"
-  ]
+  "checked_at": "2026-12-25 20:23",
+  "errors": []
 }
