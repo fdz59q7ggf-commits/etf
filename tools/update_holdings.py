@@ -7,6 +7,7 @@ import datetime
 import json
 import re
 import sys
+import time
 from zoneinfo import ZoneInfo
 import urllib.request
 from html.parser import HTMLParser
@@ -273,20 +274,34 @@ DIV_FIELDS = ['etf', 'ex_date', 'pay_date', 'amount', 'annual_yield']
 HOLD_FIELDS = ['etf', 'month', 'holders', 'growth', 'aum_mn']
 
 
+def attempt(fn, tries=3):
+    """MoneyDJ sometimes returns an incomplete page; fetch and parse again before giving up."""
+    last = None
+    for i in range(tries):
+        try:
+            return fn()
+        except Exception as e:
+            last = e
+            if i + 1 < tries:
+                time.sleep(4 * (i + 1))
+    raise last
+
+
 def update_fund_info(etf, errors):
-    """Fund-level facts: NAV/premium, AUM, fees, yield, holders, dividends. Failures are reported, not fatal."""
+    """Fund-level facts: NAV/premium, AUM, fees, yield, holders, dividends. Failures are reported, not fatal.
+    If a page still fails after retries, the previous fund facts stay in place."""
     try:
-        basic = parse_basic(fetch_page(etf, 'Basic0004'))
-        nav = parse_nav(fetch_page(etf, 'Basic0003'))
-        divs = parse_dividends(fetch_page(etf, 'Basic0005'))
-        hold = parse_holders(fetch_page(etf, 'Basic0019'))
+        basic = attempt(lambda: parse_basic(fetch_page(etf, 'Basic0004')))
+        nav = attempt(lambda: parse_nav(fetch_page(etf, 'Basic0003')))
+        divs = attempt(lambda: parse_dividends(fetch_page(etf, 'Basic0005')))
+        hold = attempt(lambda: parse_holders(fetch_page(etf, 'Basic0019')))
     except Exception as e:
-        errors.append(f'{etf} 基金資訊: {e}')
+        errors.append(f'{etf} 基金資訊: {e}（沿用上次資料）')
         return
     # Industry split and period returns: optional, a failure here must not drop the other fund facts.
     try:
-        sectors = parse_sectors(fetch_page(etf, 'Basic0007'))
-        perf_rows = parse_perf(fetch_page(etf, 'Basic0008'))
+        sectors = attempt(lambda: parse_sectors(fetch_page(etf, 'Basic0007')))
+        perf_rows = attempt(lambda: parse_perf(fetch_page(etf, 'Basic0008')))
         # each row carries its own as-of date (市價 and 淨值 can differ by a trading day)
         year = nav['date'][:4]
         perf = [{'etf': etf, 'date': f"{year}-{int(r['md'].split('/')[0]):02d}-{int(r['md'].split('/')[1]):02d}",
