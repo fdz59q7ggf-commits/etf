@@ -96,6 +96,18 @@ footer a{color:inherit}
 .hf label{display:flex;flex-direction:column;gap:4px;color:var(--muted);min-width:0}
 .hf input,.hf select,.pxin{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-width:0;width:100%}
 .pxin{width:96px}
+.pie-wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.pie-wrap svg{width:150px;height:150px;flex:none}
+.legend{font-size:13px;display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 180px}
+.legend div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center}
+.legend .sw{width:10px;height:10px;border-radius:2px}
+.legend .nm,.pl .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pl{display:grid;grid-template-columns:minmax(80px,150px) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;margin:6px 0}
+.pltrk{position:relative;height:12px;background:var(--soft);border-radius:4px}
+.pltrk::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}
+.plbar{position:absolute;top:0;bottom:0;border-radius:3px}
+.chsub{font-size:13px;color:var(--muted);margin:14px 0 6px}
+.chnote{font-size:12px;color:var(--muted);margin:10px 0 0}
 .notice{margin:0;padding:10px 14px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.6}
 </style>
 </head>
@@ -156,6 +168,7 @@ footer a{color:inherit}
 <p class="note" id="h-unp"></p>
 <details class="explain"><summary>說明</summary><div class="note">平均成本含手續費；賣出時按平均成本計算已實現損益。現價取每日更新的 ETF 市價或股票收盤價，沒有時請直接輸入。不含配息。</div></details>
 </details></section>
+<section class="card"><details class="fold"><summary><span class="fh">圖表分析</span><span class="fk" id="fk-chart"></span></summary><div id="ch-body"></div></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">新增或修改紀錄</span></summary>
 <div class="hf">
 <label>買賣<select id="h-side"><option value="buy">買進</option><option value="sell">賣出</option></select></label>
@@ -671,6 +684,61 @@ function holdDelete(r) {
   const next = HOLD.records.filter(x => x.id !== r.id);
   if (!holdCheck(next)) return;
   HOLD.records = next; holdSave(); if (holdEditId === r.id) holdReset(); holdMsg('已刪除。'); renderHold(); }
+// ---- charts (drawn from local records only) ----
+const PAL = ['#c9644a', '#3b6ea5', '#b58b1b', '#7a5ea8', '#2a9d8f', '#e07a5f', '#6b6862', '#8d5524', '#4a4e69', '#9a8c98'];
+const sectorsOf = h => {
+  if (IDS.includes(h.code)) { const rows = (DATA.sect || []).filter(r => r.etf === h.code); if (!rows.length) return [['其他 ETF（無產業資料）', h.val]];
+    const d = rows.map(r => r.date).sort().pop(); return rows.filter(r => r.date === d).map(r => [r.sector, h.val * Number(r.pct) / 100]); }
+  if (h.code.endsWith('B')) return [['債券 ETF（不分產業）', h.val]];
+  if (h.code.startsWith('00') || h.code === 'VOO') return [['其他 ETF（無產業資料）', h.val]];
+  return [[(DATA.ind || {})[h.code] || '未分類', h.val]]; };
+function pieChart(items, total) {
+  const cx = 75, cy = 75, R = 70, NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 150 150'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', '各持股占比圓餅圖');
+  let a = -Math.PI / 2;
+  items.forEach((it, i) => { const f = it.value / total; const path = document.createElementNS(NS, 'path'); path.setAttribute('fill', PAL[i % PAL.length]);
+    if (f >= 0.9999) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', cx); c.setAttribute('cy', cy); c.setAttribute('r', R); c.setAttribute('fill', PAL[i % PAL.length]); svg.append(c); return; }
+    const b = a + f * 2 * Math.PI, large = f > 0.5 ? 1 : 0;
+    const p = t => (cx + R * Math.cos(t)).toFixed(2) + ' ' + (cy + R * Math.sin(t)).toFixed(2);
+    path.setAttribute('d', 'M' + cx + ' ' + cy + ' L' + p(a) + ' A' + R + ' ' + R + ' 0 ' + large + ' 1 ' + p(b) + ' Z'); svg.append(path); a = b; });
+  return svg; }
+function renderCharts(list) {
+  const body = $('ch-body'); const priced = list.filter(h => h.val != null).sort((a, b) => b.val - a.val);
+  const unpriced = list.filter(h => h.val == null);
+  if (!list.length) { body.replaceChildren(el('p', '新增買進紀錄後，這裡會出現占比、損益與產業圖。', 'empty')); $('fk-chart').textContent = ''; return; }
+  $('fk-chart').textContent = priced.length ? priced.length + ' 檔' : '';
+  if (!priced.length) { body.replaceChildren(el('p', '持股都沒有現價，無法畫圖。請在「我的持股」表格輸入現價。', 'empty')); return; }
+  const total = priced.reduce((s, h) => s + h.val, 0);
+  const nodes = [];
+  // pie: top 8 holdings, the rest grouped
+  const TOP = 8, head = priced.slice(0, TOP), rest = priced.slice(TOP);
+  const pie = head.map(h => ({label: h.code + ' ' + nameOf(h.code), value: h.val}));
+  if (rest.length) pie.push({label: '其他 ' + rest.length + ' 檔', value: rest.reduce((s, h) => s + h.val, 0)});
+  nodes.push(el('p', '各持股占比（依現值）', 'chsub'));
+  const wrap = el('div', null, 'pie-wrap'); wrap.append(pieChart(pie, total));
+  const lg = el('div', null, 'legend');
+  pie.forEach((it, i) => { const row = el('div'); const sw = el('span', null, 'sw'); sw.style.background = PAL[i % PAL.length];
+    row.append(sw, el('span', it.label, 'nm'), el('span', (it.value / total * 100).toFixed(1) + '%', 'num')); lg.append(row); });
+  wrap.append(lg); nodes.push(wrap);
+  // gain / loss per holding; red = gain, green = loss (site convention)
+  nodes.push(el('p', '各持股損益（含手續費與證交稅）', 'chsub'));
+  const maxP = Math.min(100, Math.max(10, ...priced.map(h => Math.abs((h.val - h.cost) / h.cost * 100))));
+  priced.forEach(h => { const d = h.val - h.cost, pc = d / h.cost * 100, w = Math.min(50, Math.abs(pc) / maxP * 50); // bars cap at ±100%; the label shows the real figure
+    const row = el('div', null, 'pl'); const trk = el('div', null, 'pltrk'); const bar = el('div', null, 'plbar');
+    bar.style.width = w.toFixed(1) + '%'; bar.style.left = d >= 0 ? '50%' : (50 - w).toFixed(1) + '%'; bar.style.background = d >= 0 ? 'var(--bad)' : 'var(--ok)';
+    trk.append(bar); row.append(el('span', h.code + ' ' + nameOf(h.code), 'lab'), trk, el('span', (d >= 0 ? '+' : '−') + f2(Math.abs(pc)) + '%（' + (d >= 0 ? '+' : '−') + money(Math.abs(d)) + '）', 'num'));
+    nodes.push(row); });
+  // industry split, looking ETFs through to their holdings
+  const ind = new Map(); priced.forEach(h => sectorsOf(h).forEach(([k, v]) => ind.set(k, (ind.get(k) || 0) + v)));
+  const inds = [...ind.entries()].sort((a, b) => b[1] - a[1]);
+  nodes.push(el('p', '產業分布（ETF 依持股穿透）', 'chsub'));
+  const ibox = el('div', null, 'hbars'); ibox.id = 'ch-ind'; nodes.push(ibox);
+  if (unpriced.length) nodes.push(el('p', '未列入圖表（沒有現價）：' + unpriced.map(h => h.code + ' ' + nameOf(h.code)).join('、'), 'chnote'));
+  body.replaceChildren(...nodes);
+  const IT = 8, shown = inds.slice(0, IT), restI = inds.slice(IT).reduce((s, [, v]) => s + v, 0);
+  if (restI > 0) shown.push(['其他 ' + (inds.length - IT) + ' 類', restI]);
+  barRows('ch-ind', shown.map(([k, v]) => ({label: k, value: v, text: f2(v / total * 100) + '%'})));
+}
 function renderHold() {
   const {map} = holdCalc(HOLD.records);
   const list = [...map.values()].filter(h => h.shares > 0);
@@ -703,6 +771,7 @@ function renderHold() {
     else tr.append(el('td', '—', 'num'), el('td', '—', 'num'), el('td', '—', 'num'));
     return tr; }) : [(() => { const tr = el('tr'), td = el('td', '還沒有持股紀錄。在下方新增買進紀錄。', 'empty'); td.colSpan = 7; tr.append(td); return tr; })()]));
   const recs = HOLD.records.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.ts - a.ts);
+  renderCharts(list);
   $('fk-recs').textContent = recs.length ? recs.length + ' 筆' : '';
   $('h-recs').replaceChildren(...(recs.length ? recs.map(r => {
     const tr = el('tr'), acts = el('td'); const ed = el('button', '編輯', 'more'), dl = el('button', '刪除', 'more');
