@@ -211,7 +211,7 @@ const st = {mode: 'single', etf: '0050', sel: new Set(IDS), pa: '0056', pb: '008
   if (p.get('mode') === 'alloc') st.mode = 'alloc';
   if (IDS.includes(p.get('etf'))) st.etf = p.get('etf');
   if (p.get('sel')) { const s = p.get('sel').split(',').filter(x => IDS.includes(x)); if (s.length >= 2) st.sel = new Set(s); } })();
-const save = () => { const p = new URLSearchParams(); p.set('mode', st.mode); if (st.mode === 'single') p.set('etf', st.etf); else p.set('sel', [...st.sel].join(',')); history.replaceState(null, '', '#' + p); };
+const save = () => { const p = new URLSearchParams(); p.set('mode', st.mode); if (st.mode === 'single') p.set('etf', st.etf); else if (st.mode === 'cmp') p.set('sel', [...st.sel].join(',')); history.replaceState(null, '', '#' + p); };
 
 // chips
 IDS.forEach(id => { const e = META[id]; const b = el('button', null, 'chip'); b.dataset.id = id;
@@ -221,6 +221,7 @@ IDS.forEach(id => { const e = META[id]; const b = el('button', null, 'chip'); b.
   if (dates[id].length > 1) b.append(el('span', '有異動', 'badge'));
   b.addEventListener('click', () => {
     if (st.mode === 'single') st.etf = id;
+    else if (st.mode === 'alloc') { if (DATA.alloc.rows.some(r => r.etf === id && r.state === 'ok')) { st.allocSel.has(id) ? st.allocSel.delete(id) : st.allocSel.add(id); } }
     else { if (st.sel.has(id)) { if (st.sel.size > 2) st.sel.delete(id); } else st.sel.add(id); }
     render(); });
   $('chips').append(b); });
@@ -549,12 +550,12 @@ function renderAlloc() {
   // the mix: pick the ETFs you hold; nothing is selected at first
   $('alloc-rows').replaceChildren(...A.rows.map(r => { const tr = el('tr');
     const cb = el('input'); cb.type = 'checkbox'; cb.checked = sel.has(r.etf); cb.disabled = r.state === 'pending'; cb.setAttribute('aria-label', r.etf);
-    cb.addEventListener('change', () => { cb.checked ? sel.add(r.etf) : sel.delete(r.etf); renderAlloc(); });
+    cb.addEventListener('change', () => { cb.checked ? sel.add(r.etf) : sel.delete(r.etf); render(); });
     const c0 = el('td'); c0.append(cb);
     tr.append(c0, el('td', r.group), el('td', r.etf), el('td', pv(r.weight), 'num'),
       el('td', r.state === 'ok' ? stateText.ok + r.date.replace(/-/g, '/') : stateText[r.state] || '')); return tr; }));
   const clr = $('alloc-clear'); clr.disabled = sel.size === 0;
-  clr.onclick = () => { sel.clear(); renderAlloc(); };
+  clr.onclick = () => { sel.clear(); render(); };
   // selected ETFs with holdings: look-through of the plan (percent of the whole portfolio)
   const picked = A.rows.filter(r => r.state === 'ok' && sel.has(r.etf));
   const planSel = picked.reduce((a, r) => a + r.weight, 0);
@@ -591,8 +592,8 @@ function render() {
   document.body.classList.toggle('cmp', st.mode === 'cmp');
   $('m-single').setAttribute('aria-pressed', st.mode === 'single'); $('m-cmp').setAttribute('aria-pressed', st.mode === 'cmp'); $('m-alloc').setAttribute('aria-pressed', st.mode === 'alloc');
   $('v-single').hidden = st.mode !== 'single'; $('v-cmp').hidden = st.mode !== 'cmp'; $('v-alloc').hidden = st.mode !== 'alloc';
-  document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', st.mode === 'single' ? b.dataset.id === st.etf : st.sel.has(b.dataset.id)));
-  $('hint').textContent = st.mode === 'single' ? '目前查看：' + st.etf + ' ' + META[st.etf].name + '。點其他卡片切換。' : '已勾選 ' + st.sel.size + ' 檔（至少 2 檔），點卡片可加入或移除。';
+  document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', st.mode === 'single' ? b.dataset.id === st.etf : st.mode === 'alloc' ? st.allocSel.has(b.dataset.id) : st.sel.has(b.dataset.id)));
+  $('hint').textContent = st.mode === 'alloc' ? '我的配置：勾選要計算穿透持股的 ETF，預設不勾選。' : st.mode === 'single' ? '目前查看：' + st.etf + ' ' + META[st.etf].name + '。點其他卡片切換。' : '已勾選 ' + st.sel.size + ' 檔（至少 2 檔），點卡片可加入或移除。';
   if (st.mode === 'single') renderSingle(); else if (st.mode === 'cmp') renderCmp(); else renderAlloc();
   save();
 }
