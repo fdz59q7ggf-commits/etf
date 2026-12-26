@@ -135,10 +135,10 @@ footer a{color:inherit}
 <!-- 比較 -->
 <main id="v-alloc" hidden>
 <div style="display:flex;flex-direction:column;gap:20px">
-<section class="card"><details class="fold"><summary><span class="fh">配置比例</span><span class="fk" id="fk-alloc"></span></summary><p class="note" id="alloc-sum"></p><div class="scroll"><table><thead><tr><th>類別</th><th>ETF</th><th class="num">占比 %</th><th>持股資料</th></tr></thead><tbody id="alloc-rows"></tbody></table></div></details></section>
+<section class="card"><details class="fold"><summary><span class="fh">配置比例</span><span class="fk" id="fk-alloc"></span></summary><p class="note" id="alloc-sum"></p><button type="button" id="alloc-clear" class="more">清除勾選</button><div class="scroll"><table><thead><tr><th></th><th>類別</th><th>ETF</th><th class="num">占比 %</th><th>持股資料</th></tr></thead><tbody id="alloc-rows"></tbody></table></div></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">債券 ETF</span><span class="fk" id="fk-bond"></span></summary><div class="scroll"><table><thead><tr><th>代號</th><th class="num">殖利率 %</th><th class="num">折溢價 %</th><th class="num">總費用 %</th><th class="num">規模（億）</th><th>最近配息</th></tr></thead><tbody id="bond-rows"></tbody></table></div><p class="note">匯率與價格波動未接入。資料來自 MoneyDJ。</p></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">穿透持股</span><span class="fk" id="fk-look"></span></summary><p class="note" id="alloc-cov"></p><p class="note">00428A 申購 2027/1/4–1/6，掛牌日待公告，預計 2027/3 首次除息，掛牌後才納入。00864B 與 00865B 二選一，目前只放 00865B；00864B 僅供參考。</p><div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">占組合 %</th><th class="num">來源 ETF</th></tr></thead><tbody id="look"></tbody></table></div>
-<details class="explain"><summary>說明</summary><div class="note">以各 ETF 最新持股的權重，乘上配置比例後加總，只顯示比例。同一公司跨市場的對應見 data/stock_alias.csv。債券與待募集的 ETF 不穿透。</div></details></details></section>
+<details class="explain"><summary>說明</summary><div class="note"><span id="alloc-note"></span>以各 ETF 最新持股的權重，乘上配置比例後加總，只顯示比例。同一公司跨市場的對應見 data/stock_alias.csv。債券與待募集的 ETF 不穿透。</div></details></details></section>
 </div>
 </main>
 
@@ -205,7 +205,7 @@ const overlap = (a, b) => { let c = 0, ov = 0; const common = [];
   return {common: c, overlap: ov, rows: common}; };
 
 // state
-const st = {mode: 'single', etf: '0050', sel: new Set(IDS), pa: '0056', pb: '00878'};
+const st = {mode: 'single', etf: '0050', sel: new Set(IDS), pa: '0056', pb: '00878', allocSel: new Set()};
 (() => { const p = new URLSearchParams(location.hash.slice(1));
   if (p.get('mode') === 'cmp') st.mode = 'cmp';
   if (p.get('mode') === 'alloc') st.mode = 'alloc';
@@ -543,26 +543,47 @@ function renderFund() {
 
 // ---------- render ----------
 function renderAlloc() {
-  const A = DATA.alloc, pv = v => f2(v) + '%';
-  const names = {'ok': '持股 ' , 'bond': '債券，不穿透', 'nodata': '尚無持股資料', 'pending': '待募集，尚未納入'};
+  const A = DATA.alloc, pv = v => f2(v) + '%', pend = A.pending;
+  const sel = st.allocSel;
+  const stateText = {ok: '持股 ', bond: '債券，不穿透', nodata: '尚無持股資料', pending: '待募集，尚未納入'};
+  // the mix: pick the ETFs you hold; nothing is selected at first
   $('alloc-rows').replaceChildren(...A.rows.map(r => { const tr = el('tr');
-    tr.append(el('td', r.group), el('td', r.etf), el('td', pv(r.weight), 'num'), el('td', r.state === 'ok' ? '持股 ' + r.date.replace(/-/g, '/') : names[r.state] || '')); return tr; }));
-  const bondSum = A.rows.filter(r => r.state === 'bond').reduce((a, r) => a + Number(r.weight), 0);
-  $('fk-alloc').textContent = '合計 100%・' + A.rows.length + ' 檔';
-  $('fk-bond').textContent = pv(bondSum);
-  const tsm = A.stocks.find(x => x.key === '2330');
-  $('fk-look').textContent = tsm ? '台積電 ' + pv(tsm.pct) : '';
-  $('alloc-sum').textContent = '合計 ' + pv(A.planned + (A.rows.find(r => r.state === 'pending') ? Number(A.rows.find(r => r.state === 'pending').weight) : 0)) + '（含待募集 1.5%）。';
-  const pend = A.rows.filter(r => r.state === 'pending').reduce((a, r) => a + Number(r.weight), 0);
-  const bond = A.rows.filter(r => r.state === 'bond' || r.state === 'nodata').reduce((a, r) => a + Number(r.weight), 0);
-  $('alloc-cov').textContent = '穿透覆蓋 ' + pv(A.covered / (A.planned + pend) * 100) + '（占全部配置）；債券 ' + pv(bond) + ' 與待募集 ' + pv(pend) + ' 不穿透。穿透比例是占整體組合的比例，覆蓋率不影響它。';
+    const cb = el('input'); cb.type = 'checkbox'; cb.checked = sel.has(r.etf); cb.disabled = r.state === 'pending'; cb.setAttribute('aria-label', r.etf);
+    cb.addEventListener('change', () => { cb.checked ? sel.add(r.etf) : sel.delete(r.etf); renderAlloc(); });
+    const c0 = el('td'); c0.append(cb);
+    tr.append(c0, el('td', r.group), el('td', r.etf), el('td', pv(r.weight), 'num'),
+      el('td', r.state === 'ok' ? stateText.ok + r.date.replace(/-/g, '/') : stateText[r.state] || '')); return tr; }));
+  const clr = $('alloc-clear'); clr.disabled = sel.size === 0;
+  clr.onclick = () => { sel.clear(); renderAlloc(); };
+  // selected ETFs with holdings: look-through of the plan (percent of the whole portfolio)
+  const picked = A.rows.filter(r => r.state === 'ok' && sel.has(r.etf));
+  const planSel = picked.reduce((a, r) => a + r.weight, 0);
+  const look = {};
+  picked.forEach(r => (A.holdings[r.etf] || []).forEach(h => {
+    const x = look[h.key] || (look[h.key] = {key: h.key, name: h.name, pct: 0, n: 0});
+    x.pct += h.w * r.weight / 100; x.n += 1; }));
+  const stocks = Object.values(look).sort((a, b) => b.pct - a.pct);
+  const matched = picked.reduce((a, r) => a + r.weight * r.stock_sum / 100, 0);
+  $('fk-alloc').textContent = '已選 ' + picked.length + ' 檔';
+  $('fk-bond').textContent = pv(A.rows.filter(r => r.state === 'bond').reduce((a, r) => a + r.weight, 0));
+  const tsm = stocks.find(x => x.key === '2330');
+  $('fk-look').textContent = tsm ? '台積電 ' + pv(tsm.pct) : (sel.size ? '' : '未勾選');
+  const all = A.rows.filter(r => r.state === 'ok').reduce((a, r) => a + r.weight, 0);
+  $('alloc-sum').textContent = '合計 100%（含待募集 ' + pv(pend) + '）。';
+  const okW = A.rows.filter(r => r.state === 'ok').reduce((a, r) => a + r.weight, 0);
+  const matchedAll = A.rows.filter(r => r.state === 'ok').reduce((a, r) => a + r.weight * r.stock_sum / 100, 0);
+  $('alloc-note').textContent = '有持股資料的 ETF 占全部配置 ' + pv(okW) + '；依各基金持股權重加總，實際穿透約 ' + pv(matchedAll) + '（部分基金的持股權重合計不到 100%）。';
+  $('alloc-cov').textContent = sel.size
+    ? '已選 ETF 占計畫 ' + pv(planSel) + '；依各基金持股權重加總，穿透占組合 ' + pv(matched) + '。'
+    : '勾選上方的 ETF，這裡會顯示所選 ETF 的穿透持股。';
   const dash = v => (v === '' || v == null || isNaN(Number(v))) ? '—' : f2(Number(v));
   $('bond-rows').replaceChildren(...A.bonds.map(b => { const tr = el('tr'); const i = b.info || {}, d = b.last_div || {};
     tr.append(el('td', b.etf + ' ' + b.name + '（' + b.dist + '）'), el('td', dash(i.yield), 'num'), el('td', dash(i.premium), 'num'), el('td', dash(i.total_fee), 'num'),
       el('td', i.aum ? (Number(i.aum) / 100).toLocaleString('zh-TW', {maximumFractionDigits: 1}) : '—', 'num'),
       el('td', d.ex_date ? d.ex_date.replace(/-/g, '/') + ' ' + Number(d.amount).toFixed(3) + ' 元' : '—')); return tr; }));
-  const trs = A.stocks.map(s => { const tr = el('tr'); tr.append(el('td', s.name + (s.key !== s.name ? '（' + s.key + '）' : '')), el('td', pv(s.pct), 'num'), el('td', String(s.n), 'num')); return tr; });
-  $('look').replaceChildren(...capRows(trs, 'look', $('look'), renderAlloc));
+  const trs = stocks.map(s => { const tr = el('tr'); tr.append(el('td', s.name + (s.key !== s.name ? '（' + s.key + '）' : '')), el('td', pv(s.pct), 'num'), el('td', String(s.n), 'num')); return tr; });
+  if (!sel.size) { const tr = el('tr'), td = el('td', '勾選上方的 ETF 後，這裡會列出穿透持股。', 'empty'); td.colSpan = 3; tr.append(td); $('look').replaceChildren(tr); }
+  else $('look').replaceChildren(...capRows(trs, 'look', $('look'), renderAlloc));
 }
 function render() {
   drawAnnOverview();

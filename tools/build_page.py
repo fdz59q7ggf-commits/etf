@@ -57,43 +57,37 @@ def derive_sectors(snap, imap):
 
 
 def derive_alloc(snap, rows, alias):
-    """「我的配置」: the planned mix (percent of the portfolio) and the look-through stock exposure.
+    """「我的配置」data: the planned mix and each funded ETF's stock weights (after alias mapping).
 
-    Each ETF's stock weights are multiplied by its planned weight. Only ETFs with holdings data count;
-    pending ETFs (not yet listed) and ETFs without data are reported as not covered.
-    Percentages only, never amounts.
+    The page multiplies these by the planned weight for the ETFs the reader selects, so the mix stays
+    percent-only. ETFs without holdings data, bond ETFs and pending ETFs are reported as not covered.
     """
     latest = {}
     for r in snap:
         latest[r['etf']] = max(latest.get(r['etf'], ''), r['date'])
-    out_rows, look, names, srcs = [], {}, {}, {}
-    planned = covered = 0.0
+    out_rows, holdings = [], {}
     for a in rows:
         w = float(a['weight'])
         if a.get('status') == 'pending':
-            out_rows.append({**a, 'weight': w, 'state': 'pending', 'date': ''})
+            out_rows.append({**a, 'weight': w, 'state': 'pending', 'date': '', 'stock_sum': 0})
             continue
-        planned += w
         if a.get('status') == 'bond':
-            out_rows.append({**a, 'weight': w, 'state': 'bond', 'date': ''})
+            out_rows.append({**a, 'weight': w, 'state': 'bond', 'date': '', 'stock_sum': 0})
             continue
         held = [r for r in snap if r['etf'] == a['etf'] and r['date'] == latest.get(a['etf'])]
         if not held:
-            out_rows.append({**a, 'weight': w, 'state': 'nodata', 'date': ''})
+            out_rows.append({**a, 'weight': w, 'state': 'nodata', 'date': '', 'stock_sum': 0})
             continue
-        covered += w
-        out_rows.append({**a, 'weight': w, 'state': 'ok', 'date': latest[a['etf']]})
+        hl, total = [], 0.0
         for r in held:
             if r.get('type') != '股票':
                 continue
-            key = alias.get(r['code'], (r['code'], r['name']))[0]
-            name = alias.get(r['code'], (r['code'], r['name']))[1]
-            look[key] = look.get(key, 0.0) + float(r['weight']) * w / 100
-            names[key] = name
-            srcs.setdefault(key, set()).add(a['etf'])
-    stocks = [{'key': k, 'name': names[k], 'pct': round(v, 3), 'n': len(srcs[k])} for k, v in look.items()]
-    stocks.sort(key=lambda x: -x['pct'])
-    return {'rows': out_rows, 'stocks': stocks, 'planned': round(planned, 2), 'covered': round(covered, 2)}
+            key, name = alias.get(r['code'], (r['code'], r['name']))
+            hl.append({'key': key, 'name': name, 'w': round(float(r['weight']), 4)})
+            total += float(r['weight'])
+        holdings[a['etf']] = hl
+        out_rows.append({**a, 'weight': w, 'state': 'ok', 'date': latest[a['etf']], 'stock_sum': round(total, 2)})
+    return {'rows': out_rows, 'holdings': holdings}
 
 
 def main():
@@ -130,6 +124,8 @@ def main():
         bonds.append({**bd, 'info': inf[-1] if inf else {}, 'last_div': dv[-1] if dv else {}})
     alias = {r['alias_code']: (r['canonical_code'], r['canonical_name']) for r in load_csv('stock_alias.csv')}
     alloc = derive_alloc(snap, load_csv('allocation.csv'), alias)
+    alloc['planned'] = round(sum(r['weight'] for r in alloc['rows'] if r['state'] != 'pending'), 2)
+    alloc['pending'] = round(sum(r['weight'] for r in alloc['rows'] if r['state'] == 'pending'), 2)
     alloc['bonds'] = bonds
     def load(name):
         path = ROOT / 'data' / name
