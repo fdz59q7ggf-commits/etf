@@ -58,6 +58,7 @@ td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .add .lot,.del .lot{color:inherit}
 .fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}
 .fold>summary::-webkit-details-marker{display:none}
+.fk{font-size:13px;color:var(--muted);white-space:nowrap;margin-left:8px}
 .fold>summary::after{content:"＋";color:var(--muted);font-size:20px;line-height:1}
 .fold[open]>summary::after{content:"－"}
 .fh{font-size:18px;font-weight:600;margin:0;padding:2px 0 10px;display:block;flex:1}
@@ -110,20 +111,20 @@ footer a{color:inherit}
 <div style="display:flex;flex-direction:column;gap:20px">
 <div class="kpis" id="kpis"></div>
 <div class="grid2">
-<section class="card tw-only"><details class="fold"><summary><span class="fh">持股異動追蹤</span></summary>
+<section class="card tw-only"><details class="fold"><summary><span class="fh">持股異動追蹤</span><span class="fk" id="fk-track"></span></summary>
 <details class="explain"><summary>說明</summary><div class="note">增加＝加碼、減少＝減碼；前期沒有＝新進、最新沒有或只剩 0＝刪除。「照比例加碼／減碼」是申購或贖回造成，變動幅度接近全部持股的中位數。期貨另列為期貨部位。權重變動也可能只是股價漲跌。</div></details>
 <div class="ctrl"><label>和 <select id="t-prev" aria-label="比較的前期日期"></select> 比</label><span id="t-latest" class="note" style="margin:0"></span><label><input type="checkbox" id="t-only" checked> 只看有變動</label></div>
 <div class="stats" id="t-stats"></div>
 <div class="scroll tall"><table><thead><tr><th class="nmcol">股票</th><th class="num">前期張</th><th class="num">最新張</th><th class="num">變動</th><th class="num"><button type="button" id="t-pct" class="sortbtn">變動 %</button></th><th class="num">權重 %</th><th></th></tr></thead><tbody id="track"></tbody></table></div>
 </details></section>
-<section class="card"><details class="fold"><summary><span class="fh">權重最高的 15 檔</span></summary><p class="note" id="hb-note"></p><div class="hbars" id="hbars"></div></details></section>
+<section class="card"><details class="fold"><summary><span class="fh">權重最高的 15 檔</span><span class="fk" id="fk-top15"></span></summary><p class="note" id="hb-note"></p><div class="hbars" id="hbars"></div></details></section>
 </div>
-<section class="card"><details class="fold"><summary><span class="fh">完整持股</span></summary>
+<section class="card"><details class="fold"><summary><span class="fh">完整持股</span><span class="fk" id="fk-holdings"></span></summary>
 <div class="ctrl"><input type="search" id="h-q" placeholder="搜尋股票名稱或代號" aria-label="搜尋持股"><span class="note" style="margin:0" id="h-count"></span></div>
 <div class="scroll tall"><table><thead><tr><th class="num">#</th><th>代號</th><th>股票</th><th class="num">張數</th><th class="num">權重 %</th><th class="num">收盤</th><th class="num">漲跌 %</th><th class="num">本益比</th><th class="num">殖利率 %</th><th>也被這些 ETF 持有</th></tr></thead><tbody id="holdings"></tbody></table></div></details></section>
 <section class="card tw-only"><details class="fold"><summary><span class="fh">報酬與產業分布</span></summary><p class="note">報酬含息，單位為百分比。產業依每日持股權重計算；「未分類」是查不到產業別的股票。</p><div class="hbars" id="sect-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note" id="perf-t"></div><div class="scroll"><table><thead><tr><th>期間</th><th class="num">市價</th><th class="num">淨值</th><th class="num">含息年化（淨值）</th></tr></thead><tbody id="perf"></tbody></table></div></div><div><div class="note" id="sect-t"></div><div class="scroll tall"><table><thead><tr><th>產業</th><th class="num">比例 %</th></tr></thead><tbody id="sect"></tbody></table></div></div></div></details></section>
-<section class="card tw-only"><details class="fold"><summary><span class="fh">基金資訊：配息與受益人數</span></summary><div class="note">近 12 次配息（每單位，元）</div><div class="hbars" id="div-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="scroll tall"><table><thead><tr><th>除息日</th><th>發放日</th><th class="num">配息</th><th class="num">年化配息率 %</th></tr></thead><tbody id="divs"></tbody></table></div></div><div><div class="note">受益人數（月）</div><div class="scroll tall"><table><thead><tr><th>月份</th><th class="num">受益人數</th><th class="num">月增率 %</th><th class="num">規模（億）</th></tr></thead><tbody id="holdn"></tbody></table></div></div></div></details></section>
-<section class="card"><details class="fold"><summary><span class="fh">最近一次成分股調整</span></summary><div id="chg"></div></details></section>
+<section class="card tw-only"><details class="fold"><summary><span class="fh">基金資訊：配息與受益人數</span><span class="fk" id="fk-fund"></span></summary><div class="note">近 12 次配息（每單位，元）</div><div class="hbars" id="div-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="scroll tall"><table><thead><tr><th>除息日</th><th>發放日</th><th class="num">配息</th><th class="num">年化配息率 %</th></tr></thead><tbody id="divs"></tbody></table></div></div><div><div class="note">受益人數（月）</div><div class="scroll tall"><table><thead><tr><th>月份</th><th class="num">受益人數</th><th class="num">月增率 %</th><th class="num">規模（億）</th></tr></thead><tbody id="holdn"></tbody></table></div></div></div></details></section>
+<section class="card"><details class="fold"><summary><span class="fh">最近一次成分股調整</span><span class="fk" id="fk-chg"></span></summary><div id="chg"></div></details></section>
 <details class="fold"><summary><span class="fh">其他指標</span></summary><div class="kpis" id="kpis-mid"></div>
 <div class="kpis tw-only" id="kpis2"></div></details>
 <details class="explain"><summary>說明</summary><div class="note">前十大合計超過 60% 為集中度高、45% 至 60% 為中等、低於 45% 為分散（經驗上的粗略標準）。</div></details>
@@ -134,16 +135,16 @@ footer a{color:inherit}
 <!-- 比較 -->
 <main id="v-alloc" hidden>
 <div style="display:flex;flex-direction:column;gap:20px">
-<section class="card"><details class="fold"><summary><span class="fh">配置比例</span></summary><p class="note" id="alloc-sum"></p><div class="scroll"><table><thead><tr><th>類別</th><th>ETF</th><th class="num">占比 %</th><th>持股資料</th></tr></thead><tbody id="alloc-rows"></tbody></table></div></details></section>
-<section class="card"><details class="fold"><summary><span class="fh">債券 ETF</span></summary><div class="scroll"><table><thead><tr><th>代號</th><th class="num">殖利率 %</th><th class="num">折溢價 %</th><th class="num">總費用 %</th><th class="num">規模（億）</th><th>最近配息</th></tr></thead><tbody id="bond-rows"></tbody></table></div><p class="note">匯率與價格波動未接入。資料來自 MoneyDJ。</p></details></section>
-<section class="card"><details class="fold"><summary><span class="fh">穿透持股</span></summary><p class="note" id="alloc-cov"></p><p class="note">00428A 申購 2027/1/4–1/6，掛牌日待公告，預計 2027/3 首次除息，掛牌後才納入。00864B 與 00865B 二選一，目前只放 00865B；00864B 僅供參考。</p><div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">占組合 %</th><th class="num">來源 ETF</th></tr></thead><tbody id="look"></tbody></table></div>
+<section class="card"><details class="fold"><summary><span class="fh">配置比例</span><span class="fk" id="fk-alloc"></span></summary><p class="note" id="alloc-sum"></p><div class="scroll"><table><thead><tr><th>類別</th><th>ETF</th><th class="num">占比 %</th><th>持股資料</th></tr></thead><tbody id="alloc-rows"></tbody></table></div></details></section>
+<section class="card"><details class="fold"><summary><span class="fh">債券 ETF</span><span class="fk" id="fk-bond"></span></summary><div class="scroll"><table><thead><tr><th>代號</th><th class="num">殖利率 %</th><th class="num">折溢價 %</th><th class="num">總費用 %</th><th class="num">規模（億）</th><th>最近配息</th></tr></thead><tbody id="bond-rows"></tbody></table></div><p class="note">匯率與價格波動未接入。資料來自 MoneyDJ。</p></details></section>
+<section class="card"><details class="fold"><summary><span class="fh">穿透持股</span><span class="fk" id="fk-look"></span></summary><p class="note" id="alloc-cov"></p><p class="note">00428A 申購 2027/1/4–1/6，掛牌日待公告，預計 2027/3 首次除息，掛牌後才納入。00864B 與 00865B 二選一，目前只放 00865B；00864B 僅供參考。</p><div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">占組合 %</th><th class="num">來源 ETF</th></tr></thead><tbody id="look"></tbody></table></div>
 <details class="explain"><summary>說明</summary><div class="note">以各 ETF 最新持股的權重，乘上配置比例後加總，只顯示比例。同一公司跨市場的對應見 data/stock_alias.csv。債券與待募集的 ETF 不穿透。</div></details></details></section>
 </div>
 </main>
 
 <main id="v-cmp" hidden>
 <div style="display:flex;flex-direction:column;gap:20px">
-<section class="card"><details class="fold"><summary><span class="fh">重疊程度</span></summary><p class="note">重疊權重：兩檔都持有的股票，各取較小的權重加總。越高代表越沒有分散效果。點格子看明細。</p>
+<section class="card"><details class="fold"><summary><span class="fh">重疊程度</span><span class="fk" id="fk-overlap"></span></summary><p class="note">重疊權重：兩檔都持有的股票，各取較小的權重加總。越高代表越沒有分散效果。點格子看明細。</p>
 <div class="scroll"><table class="hm"><thead id="hmhead"></thead><tbody id="heatmap"></tbody></table></div></details></section>
 <section class="card"><details class="fold" open><summary><span class="fh">含息年化報酬排行</span></summary><p class="note">依含息年化由高到低排序；點欄位標題可改排序。</p>
 <div class="scroll"><table><thead id="cmp-head"></thead><tbody id="cmp-perf"></tbody></table></div></details></section>
@@ -245,6 +246,9 @@ function renderSingle() {
   // bars
   const top = h.slice(0, 15); const rest = h.slice(15).reduce((s,r) => s + r.w, 0); const mx = Math.max(top[0].w, rest);
   $('hb-note').textContent = '其餘 ' + Math.max(0, h.length - 15) + ' 檔合計 ' + f2(rest) + '%。';
+  $('fk-top15').textContent = '合計 ' + f2(top.reduce((a, r) => a + r.w, 0)) + '%';
+  $('fk-holdings').textContent = h.length + ' 檔';
+  $('fk-chg').textContent = c && c.effective && c.effective !== '—' ? c.effective : '—';
   const mk = (lab, w, other) => { const d = el('div', null, 'hb'); const t = el('div', null, 'trk'); const f = el('div', null, 'fill' + (other ? ' other' : '')); f.style.width = (w / mx * 100) + '%'; t.append(f); d.append(el('div', lab, 'lab'), t, el('div', f2(w) + '%', 'val')); d.title = lab + ' ' + f2(w) + '%'; return d; };
   $('hbars').replaceChildren(...top.map(r => mk(r.name, r.w)), ...(rest > 0 ? [mk('其他', rest, true)] : []));
   // track prev
@@ -297,8 +301,10 @@ function capRows(trs, key, tb, redraw) {
 function drawTrack() {
   const id = st.etf, prev = $('t-prev').value, tb = $('track');
   const msg = t => { const tr = el('tr'); const td = el('td', t, 'empty'); td.colSpan = 7; tr.append(td); tb.replaceChildren(tr); };
-  if (!prev) { $('t-stats').replaceChildren(); return msg('目前只存了 ' + latestOf(id) + ' 一期，下次更新資料後就能比較。'); }
+  if (!prev) { $('t-stats').replaceChildren(); $('fk-track').textContent = ''; return msg('目前只存了 ' + latestOf(id) + ' 一期，下次更新資料後就能比較。'); }
   const rows = compare(id, prev); const cnt = {}; rows.forEach(r => cnt[r.kind] = (cnt[r.kind] || 0) + 1);
+  const prop = (cnt['照比例加碼'] || 0) + (cnt['照比例減碼'] || 0);
+  $('fk-track').textContent = '加碼 ' + (cnt['加碼'] || 0) + '・減碼 ' + (cnt['減碼'] || 0) + ((cnt['新進'] || cnt['刪除']) ? '・新進 ' + (cnt['新進'] || 0) + '・刪除 ' + (cnt['刪除'] || 0) : '') + (prop ? '・照比例 ' + prop : '');
   $('t-stats').replaceChildren(...[['加碼','add'],['減碼','del'],['照比例加碼',''],['照比例減碼',''],['期貨部位',''],['新進','newc'],['刪除','del'],['不變','']].map(([k,c]) => { const s = el('span', k, 'stat ' + c); s.append(el('b', cnt[k] || 0)); return s; }));
   // 變動 %: change in shares relative to the earlier date; 新進/刪除 have no base, shown as —
   rows.forEach(r => { r.pct = (r.pl > 0 && r.ll > 0) ? (r.ll - r.pl) / r.pl * 100 : null; });
@@ -386,6 +392,8 @@ function renderCmp() {
     tr.append(el('td', topSect(r.id))); return tr; }));
   if (!st.sel.has(st.pa) || !st.sel.has(st.pb) || st.pa === st.pb) { let best = null; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b).overlap; if (!best || x > best.x) best = {a, b, x}; })); if (best) { st.pa = best.a; st.pb = best.b; } }
   const P = {}; let mx = 0; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b); P[a+'|'+b] = P[b+'|'+a] = x; mx = Math.max(mx, x.overlap); }));
+  let bp = null; S.forEach((a,i) => S.forEach((b,j) => { if (j <= i) return; const x = overlap(a,b); if (!bp || x.overlap > bp.o) bp = {a, b, o: x.overlap}; }));
+  $('fk-overlap').textContent = bp ? '最高 ' + f2(bp.o) + '%（' + bp.a + '・' + bp.b + '）' : '';
   const hr = el('tr'); hr.append(el('th')); S.forEach(id => hr.append(el('th', id))); $('hmhead').replaceChildren(hr);
   $('heatmap').replaceChildren(...S.map(a => { const tr = el('tr'); tr.append(el('th', a));
     S.forEach(b => { const td = el('td');
@@ -493,6 +501,7 @@ function renderFund() {
   const divs = (DATA.div || []).filter(r => r.etf === id).sort((a,b) => a.ex_date < b.ex_date ? 1 : -1);
   const hold = (DATA.hold || []).filter(r => r.etf === id).sort((a,b) => a.month < b.month ? 1 : -1);
   const pct = v => (v === '' || v == null) ? '—' : f2(Number(v)) + '%';
+  $('fk-fund').textContent = info && info.aum ? '規模 ' + (Number(info.aum) / 100).toLocaleString('zh-TW', {maximumFractionDigits: 0}) + ' 億' : '';
   if (info) {
     $('kpis2').replaceChildren(
       kpi('折溢價（最新）', pct(info.premium), '月均 ' + pct(info.premium_avg)),
@@ -538,6 +547,11 @@ function renderAlloc() {
   const names = {'ok': '持股 ' , 'bond': '債券，不穿透', 'nodata': '尚無持股資料', 'pending': '待募集，尚未納入'};
   $('alloc-rows').replaceChildren(...A.rows.map(r => { const tr = el('tr');
     tr.append(el('td', r.group), el('td', r.etf), el('td', pv(r.weight), 'num'), el('td', r.state === 'ok' ? '持股 ' + r.date.replace(/-/g, '/') : names[r.state] || '')); return tr; }));
+  const bondSum = A.rows.filter(r => r.state === 'bond').reduce((a, r) => a + Number(r.weight), 0);
+  $('fk-alloc').textContent = '合計 100%・' + A.rows.length + ' 檔';
+  $('fk-bond').textContent = pv(bondSum);
+  const tsm = A.stocks.find(x => x.key === '2330');
+  $('fk-look').textContent = tsm ? '台積電 ' + pv(tsm.pct) : '';
   $('alloc-sum').textContent = '合計 ' + pv(A.planned + (A.rows.find(r => r.state === 'pending') ? Number(A.rows.find(r => r.state === 'pending').weight) : 0)) + '（含待募集 1.5%）。';
   const pend = A.rows.filter(r => r.state === 'pending').reduce((a, r) => a + Number(r.weight), 0);
   const bond = A.rows.filter(r => r.state === 'bond' || r.state === 'nodata').reduce((a, r) => a + Number(r.weight), 0);
