@@ -671,7 +671,7 @@ function renderAlloc() {
       el('td', i.aum ? (Number(i.aum) / 100).toLocaleString('zh-TW', {maximumFractionDigits: 1}) : '—', 'num'),
       el('td', d.ex_date ? d.ex_date.replace(/-/g, '/') + ' ' + Number(d.amount).toFixed(3) + ' 元' : '—')); return tr; }));
   const trs = stocks.map(s => { const tr = el('tr'); tr.append(el('td', s.name + (s.key !== s.name ? '（' + s.key + '）' : '')), el('td', pv(s.pct), 'num'), el('td', String(s.n), 'num')); return tr; });
-  if (!sel.size) { const tr = el('tr'), td = el('td', sel.size ? '所選的是債券 ETF，不穿透個股。' : '勾選上方的 ETF 後，這裡會列出穿透持股。', 'empty'); td.colSpan = 3; tr.append(td); $('look').replaceChildren(tr); }
+  if (!picked.length) { const tr = el('tr'), td = el('td', sel.size ? '所選的是債券 ETF，不穿透個股。' : '勾選上方的 ETF 後，這裡會列出穿透持股。', 'empty'); td.colSpan = 3; tr.append(td); $('look').replaceChildren(tr); }
   else $('look').replaceChildren(...capRows(trs, 'look', $('look'), renderAlloc));
 }
 // ---------- 我的持股（只存在這台裝置的瀏覽器，不送出、不進網址）----------
