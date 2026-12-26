@@ -790,7 +790,7 @@ function renderHold() {
     kpi('未實現損益', value ? sg(unreal) + money(Math.abs(unreal)) + ' 元' : '—', pctOf(unreal, costP)),
     kpi('已實現損益', (map.size ? sg(realized) + money(Math.abs(realized)) : '0') + ' 元', '賣出部分'));
   $('fk-hold').textContent = !list.length ? '尚無持股紀錄' : value ? '現值 ' + money(value) + ' 元' : '尚無現價或匯率，請輸入';
-  $('fx-note').textContent = fxRate ? '匯率 ' + fxRate + '（' + (HOLD.fx.date || '日期未填') + '）：美元資產以此換算，損益也含匯率變動。' : '未設定匯率，美元資產（例如 VOO）暫不計入總額。';
+  $('fx-note').textContent = fxRate ? '匯率 ' + fxRate + '（' + (HOLD.fx.date || '日期未填') + '）：美元資產以此換算。美元資產的損益只反映價格變動，不含買入後的匯率變動。' : '未設定匯率，美元資產（例如 VOO）暫不計入總額。';
   const unpNames = list.filter(h => h.val == null).map(h => h.code + ' ' + nameOf(h.code));
   $('h-unp').textContent = unpNames.length ? '未計入總額：' + unpNames.join('、') + '。沒有現價的請在表格輸入現價；美元資產需要上方的匯率。資料只存在這台裝置。' : '';
   list.sort((a, b) => (b.val || 0) - (a.val || 0));
