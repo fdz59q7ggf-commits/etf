@@ -28,8 +28,12 @@ h1{font-family:"Noto Serif TC",serif;font-weight:400;font-size:26px;margin:0}
 .chip .badge{position:absolute;top:8px;right:10px;font-size:11px;padding:0 6px;border-radius:999px;background:var(--soft);color:var(--muted)}
 .chip .chk{position:absolute;top:8px;right:10px;width:18px;height:18px;border-radius:4px;border:1.5px solid var(--muted);display:none}
 body.cmp .chip .badge{display:none}
-body.cmp .chip .chk{display:block}
-body.cmp .chip[aria-pressed="true"] .chk{background:var(--accent);border-color:var(--accent)}
+body.cmp .chip .chk,body.alloc .chip .chk{display:block}
+body.alloc .chip .badge{display:none}
+.chip .offnote{display:none;font-size:12px;color:var(--muted)}
+.chip.off{opacity:.55;cursor:not-allowed}
+.chip.off .offnote{display:block}
+body.cmp .chip[aria-pressed="true"] .chk,body.alloc .chip[aria-pressed="true"] .chk{background:var(--accent);border-color:var(--accent)}
 .hint{font-size:13px;color:var(--muted);margin:-8px 0 0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
 .card h2{font-size:17px;font-weight:600;margin:0 0 4px}
@@ -108,6 +112,8 @@ footer a{color:inherit}
 .plbar{position:absolute;top:0;bottom:0;border-radius:3px}
 .chsub{font-size:13px;color:var(--muted);margin:14px 0 6px}
 .chnote{font-size:12px;color:var(--muted);margin:10px 0 0}
+.hintrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:-8px 0 0}
+.hintrow .hint{margin:0;flex:1 1 220px}
 .notice{margin:0;padding:10px 14px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.6}
 </style>
 </head>
@@ -121,7 +127,7 @@ footer a{color:inherit}
 <div><div class="modes" role="group" aria-label="檢視模式"><button id="m-single" aria-pressed="true">單檔檢視</button><button id="m-cmp" aria-pressed="false">多檔比較</button><button id="m-alloc" aria-pressed="false">配置範本</button><button id="m-hold" aria-pressed="false">我的持股</button></div></div>
 <div class="chips" id="chips"></div>
 <section class="card" style="margin-top:16px"><h2>含息年化報酬（3 年）一覽</h2><p class="note">各檔淨值含息報酬的三年年化，由高到低。</p><div class="hbars" id="ann-chart"></div></section>
-<p class="hint" id="hint"></p>
+<div class="hintrow"><p class="hint" id="hint"></p><button type="button" id="alloc-clear" class="more">清除勾選</button></div>
 
 <!-- 單檔 -->
 <main id="v-single">
@@ -153,7 +159,7 @@ footer a{color:inherit}
 <main id="v-alloc" hidden>
 <div style="display:flex;flex-direction:column;gap:20px">
 <p class="notice" role="note">這是網友分享的配置範本，只供參考，不是投資建議。你實際買的在「我的持股」，可以在那裡和範本比較。</p>
-<section class="card"><details class="fold"><summary><span class="fh">配置比例</span><span class="fk" id="fk-alloc"></span></summary><p class="note" id="alloc-sum"></p><button type="button" id="alloc-clear" class="more">清除勾選</button><div class="scroll"><table><thead><tr><th></th><th>類別</th><th>ETF</th><th class="num">占比 %</th><th>持股資料</th></tr></thead><tbody id="alloc-rows"></tbody></table></div></details></section>
+<section class="card"><details class="fold"><summary><span class="fh">配置比例</span><span class="fk" id="fk-alloc"></span></summary><p class="note" id="alloc-sum"></p><div class="scroll"><table><thead><tr><th></th><th>類別</th><th>ETF</th><th class="num">占比 %</th><th>持股資料</th></tr></thead><tbody id="alloc-rows"></tbody></table></div></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">債券 ETF</span><span class="fk" id="fk-bond"></span></summary><div class="scroll"><table><thead><tr><th>代號</th><th class="num">殖利率 %</th><th class="num">折溢價 %</th><th class="num">總費用 %</th><th class="num">規模（億）</th><th>最近配息</th></tr></thead><tbody id="bond-rows"></tbody></table></div><p class="note">匯率與價格波動未接入。資料來自 MoneyDJ。</p></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">穿透持股</span><span class="fk" id="fk-look"></span></summary><p class="note" id="alloc-cov"></p><p class="note">00428A 申購 2027/1/4–1/6，掛牌日待公告，預計 2027/3 首次除息，掛牌後才納入。00864B 與 00865B 二選一，目前只放 00865B；00864B 僅供參考。</p><div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">占組合 %</th><th class="num">來源 ETF</th></tr></thead><tbody id="look"></tbody></table></div>
 <details class="explain"><summary>說明</summary><div class="note"><span id="alloc-note"></span>以各 ETF 最新持股的權重，乘上配置比例後加總，只顯示比例。同一公司跨市場的對應見 data/stock_alias.csv。債券與待募集的 ETF 不穿透。</div></details></details></section>
@@ -268,11 +274,22 @@ IDS.forEach(id => { const e = META[id]; const b = el('button', null, 'chip'); b.
   const a3 = annRet(id, 'y3');
   b.append(el('span', a3 == null ? '含息年化 —' : '含息年化 3 年 ' + f2(a3) + '%' + (id === 'VOO' ? '（美元）' : ''), 'ann'));
   if (dates[id].length > 1) b.append(el('span', '有異動', 'badge'));
+  b.append(el('span', '未掛牌，不能勾選', 'offnote'));
   b.addEventListener('click', () => {
     if (st.mode === 'single') st.etf = id;
-    else if (st.mode === 'alloc') { if (DATA.alloc.rows.some(r => r.etf === id && r.state === 'ok')) { st.allocSel.has(id) ? st.allocSel.delete(id) : st.allocSel.add(id); } }
+    else if (st.mode === 'alloc') { if (DATA.alloc.rows.some(r => r.etf === id && (r.state === 'ok' || r.state === 'bond'))) { st.allocSel.has(id) ? st.allocSel.delete(id) : st.allocSel.add(id); } }
     else { if (st.sel.has(id)) { if (st.sel.size > 2) st.sel.delete(id); } else st.sel.add(id); }
     render(); });
+  $('chips').append(b); });
+// template ETFs without a holdings page (bond ETFs and not-yet-listed ones): cards only on the 配置範本 tab
+const EXTRA = new Set();
+DATA.alloc.rows.filter(r => !IDS.includes(r.etf)).forEach(r => { EXTRA.add(r.etf);
+  const b = el('button', null, 'chip'); b.dataset.id = r.etf;
+  const bn = ((DATA.alloc.bonds || []).find(x => x.etf === r.etf) || {}).name || '';
+  b.append(el('span', r.etf, 'code'), el('span', bn || (r.state === 'pending' ? '待募集的 ETF' : '債券 ETF'), 'nm'),
+    el('span', r.group + '・' + (r.state === 'bond' ? '債券，不穿透' : '未掛牌'), 'meta'), el('span', null, 'chk'), el('span', '未掛牌，不能勾選', 'offnote'));
+  b.addEventListener('click', () => { if (st.mode !== 'alloc') return;
+    if (r.state === 'ok' || r.state === 'bond') { st.allocSel.has(r.etf) ? st.allocSel.delete(r.etf) : st.allocSel.add(r.etf); } render(); });
   $('chips').append(b); });
 
 $('m-single').addEventListener('click', () => { st.mode = 'single'; render(); });
@@ -599,16 +616,19 @@ function renderAlloc() {
   const stateText = {ok: '持股 ', bond: '債券，不穿透', nodata: '尚無持股資料', pending: '待募集，尚未納入'};
   // the mix: pick the ETFs you hold; nothing is selected at first
   $('alloc-rows').replaceChildren(...A.rows.map(r => { const tr = el('tr');
-    const cb = el('input'); cb.type = 'checkbox'; cb.checked = sel.has(r.etf); cb.disabled = r.state === 'pending'; cb.setAttribute('aria-label', r.etf);
+    const cb = el('input'); cb.type = 'checkbox'; cb.checked = sel.has(r.etf); cb.setAttribute('aria-label', r.etf);
+    cb.disabled = r.state !== 'ok' && r.state !== 'bond';
     cb.addEventListener('change', () => { cb.checked ? sel.add(r.etf) : sel.delete(r.etf); render(); });
     const c0 = el('td'); c0.append(cb);
     tr.append(c0, el('td', r.group), el('td', r.etf), el('td', pv(r.weight), 'num'),
       el('td', r.state === 'ok' ? stateText.ok + r.date.replace(/-/g, '/') : stateText[r.state] || '')); return tr; }));
   const clr = $('alloc-clear'); clr.disabled = sel.size === 0;
+  clr.hidden = false;
   clr.onclick = () => { sel.clear(); render(); };
   // selected ETFs with holdings: look-through of the plan (percent of the whole portfolio)
   const picked = A.rows.filter(r => r.state === 'ok' && sel.has(r.etf));
-  const planSel = picked.reduce((a, r) => a + r.weight, 0);
+  const planSel = A.rows.filter(r => (r.state === 'ok' || r.state === 'bond') && sel.has(r.etf)).reduce((a, r) => a + r.weight, 0);
+  $('hint').textContent = sel.size ? '已選 ' + sel.size + ' 檔，占範本 ' + pv(planSel) + '。' + (picked.length ? '穿透持股在下方「穿透持股」。' : '債券不穿透。') : '勾選範本中的 ETF，這裡會顯示占範本的比例。';
   const look = {};
   picked.forEach(r => (A.holdings[r.etf] || []).forEach(h => {
     const x = look[h.key] || (look[h.key] = {key: h.key, name: h.name, pct: 0, n: 0});
@@ -869,6 +889,10 @@ function render() {
   drawAnnOverview();
   document.body.classList.toggle('is-us', st.etf === 'VOO' && st.mode === 'single');
   document.body.classList.toggle('cmp', st.mode === 'cmp');
+  document.body.classList.toggle('alloc', st.mode === 'alloc');
+  $('alloc-clear').hidden = st.mode !== 'alloc';
+  const TPL = new Map(DATA.alloc.rows.map(r => [r.etf, r.state]));
+  document.querySelectorAll('.chip').forEach(b => { const stt = TPL.get(b.dataset.id); b.hidden = st.mode === 'alloc' ? !TPL.has(b.dataset.id) : EXTRA.has(b.dataset.id); b.classList.toggle('off', st.mode === 'alloc' && stt === 'pending'); });
   $('m-single').setAttribute('aria-pressed', st.mode === 'single'); $('m-cmp').setAttribute('aria-pressed', st.mode === 'cmp'); $('m-alloc').setAttribute('aria-pressed', st.mode === 'alloc'); $('m-hold').setAttribute('aria-pressed', st.mode === 'hold');
   $('v-single').hidden = st.mode !== 'single'; $('v-cmp').hidden = st.mode !== 'cmp'; $('v-alloc').hidden = st.mode !== 'alloc'; $('v-hold').hidden = st.mode !== 'hold'; $('chips').hidden = st.mode === 'hold';
   document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', st.mode === 'single' ? b.dataset.id === st.etf : st.mode === 'alloc' ? st.allocSel.has(b.dataset.id) : st.sel.has(b.dataset.id)));
