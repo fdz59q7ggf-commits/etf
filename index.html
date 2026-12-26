@@ -173,6 +173,18 @@ footer a{color:inherit}
 <details class="explain"><summary>說明</summary><div class="note"><span id="alloc-note"></span>以各 ETF 最新持股的權重，乘上配置比例後加總，只顯示比例。同一公司跨市場的對應見 data/stock_alias.csv。債券與待募集的 ETF 不穿透。</div></details></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">配置比例</span><span class="fk" id="fk-alloc"></span></summary><p class="note" id="alloc-sum"></p><div class="scroll"><table><thead><tr><th></th><th>類別</th><th>ETF</th><th class="num">占比 %</th><th>持股資料</th></tr></thead><tbody id="alloc-rows"></tbody></table></div></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">債券 ETF</span><span class="fk" id="fk-bond"></span></summary><div class="scroll"><table><thead><tr><th>代號</th><th class="num">殖利率 %</th><th class="num">折溢價 %</th><th class="num">總費用 %</th><th class="num">規模（億）</th><th>最近配息</th></tr></thead><tbody id="bond-rows"></tbody></table></div><p class="note">匯率與價格波動未接入。資料來自 MoneyDJ。</p></details></section>
+<section class="card"><details class="fold"><summary><span class="fh">配息與總報酬（範本圖片）</span><span class="fk">圖片數據，未查證</span></summary>
+<p class="note">取自網友分享的「短債與現金流 ETF」2027 配置示例（2026/12/26 更新，數據截至 2026/12/24）。範本與圖片的比例一致，只有債券一格可二選一：00864B 或 00865B，目前預設 00865B。</p>
+<div class="scroll"><table><thead><tr><th>代號</th><th class="num">近一年含息總報酬</th><th class="num">年化配息率</th><th>配息方式</th><th class="num">最近每單位配息</th></tr></thead><tbody>
+<tr><td>00864B</td><td class="num">+8.52%</td><td class="num">4.67%</td><td>季配</td><td class="num">0.56 元</td></tr>
+<tr><td>00865B</td><td class="num">+8.51%</td><td class="num">—</td><td>不配息</td><td class="num">—</td></tr>
+<tr><td>00401A</td><td class="num">—</td><td class="num">14.71%</td><td>月配</td><td class="num">0.133 元</td></tr>
+<tr><td>00404A</td><td class="num">—</td><td class="num">16.35%</td><td>季配</td><td class="num">0.30 元</td></tr>
+<tr><td>00406A</td><td class="num">—</td><td class="num">27.51%</td><td>月配</td><td class="num">0.138 元</td></tr>
+<tr><td>00428A</td><td class="num">—</td><td class="num">—</td><td>規劃月配，尚無配息紀錄</td><td class="num">—</td></tr>
+</tbody></table></div>
+<details class="explain"><summary>說明</summary><div class="note">配息不等於總報酬；總報酬包含價格變動與配息再投入。年化配息率 = 最近一次每單位配息 × 每年配息次數 ÷ 收盤價，單次配息變動會讓數字差很多。圖片算法與網站不同：網站的殖利率是 MoneyDJ 近十二個月配息，例如 00404A 圖片為 16.35%，網站目前為 17.98%。00865B 美元報酬約 +3.38%、美元升值約 4.97%（圖片數據，未查證）。00428A 申購 2027/1/4–1/6，掛牌日待公告，預計 2027/3 首次除息（圖片數據，未查證）。</div></details>
+</details></section>
 
 </div>
 </main>
@@ -229,7 +241,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-<div>資料來源：MoneyDJ、SEC（VOO）、證交所與櫃買中心｜收盤後資料，以投信公告為準，不構成投資建議。</div><div class="sub">網頁版本 2026-12-26 17:04（台北時間）</div>
+<div>資料來源：MoneyDJ、SEC（VOO）、證交所與櫃買中心｜收盤後資料，以投信公告為準，不構成投資建議。</div><div class="sub">網頁版本 2026-12-27 01:13（台北時間）</div>
 <details class="explain"><summary>資料說明</summary><div class="note">
 <p>持股與基金資料來自 MoneyDJ 全部持股，皆為各檔最新一期；VOO 持股來自 SEC N-PORT（季末申報），含息年化來自 Yahoo 調整後收盤價。股價與產業別來自證交所、櫃買中心。</p>
 <p>00981A 的 12/14、12/18 持股取自自建追蹤表。</p>
