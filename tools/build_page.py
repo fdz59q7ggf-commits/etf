@@ -1,5 +1,7 @@
 """Build index.html from tools/page.tpl and data/*.csv."""
-import csv, datetime, json
+import csv
+import datetime
+import json
 import sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -139,7 +141,8 @@ def main():
     # keep scraped text from closing the <script> tag or starting markup
     data = data.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
     tpl = (ROOT / 'tools/page.tpl').read_text(encoding='utf-8')
-    out = tpl.replace('__DATA__', data).replace('__LATEST__', latest).replace('__STATUS__', status_text(latest))
+    built = datetime.datetime.now(ZoneInfo('Asia/Taipei')).strftime('%Y-%m-%d %H:%M')
+    out = tpl.replace('__DATA__', data).replace('__LATEST__', latest).replace('__STATUS__', status_text(latest)).replace('__BUILT__', built)
     (ROOT / 'index.html').write_text(out, encoding='utf-8')
     print('built index.html, latest date', latest)
 

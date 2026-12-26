@@ -29,6 +29,7 @@ h1{font-family:"Noto Serif TC",serif;font-weight:400;font-size:26px;margin:0}
 .chip .chk{position:absolute;top:8px;right:10px;width:18px;height:18px;border-radius:4px;border:1.5px solid var(--muted);display:none}
 body.cmp .chip .badge{display:none}
 body.cmp .chip .chk,body.alloc .chip .chk{display:block}
+.chip .chk{overflow:visible}
 body.alloc .chip .badge{display:none}
 .chip .offnote{display:none;font-size:12px;color:var(--muted)}
 .chip.off{opacity:.55;cursor:not-allowed}
@@ -114,6 +115,15 @@ footer a{color:inherit}
 .chnote{font-size:12px;color:var(--muted);margin:10px 0 0}
 .hintrow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:-8px 0 0}
 .hintrow .hint{margin:0;flex:1 1 220px}
+.abar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line);box-shadow:0 -4px 14px rgba(0,0,0,.08);font-size:14px}
+.abar[hidden]{display:none!important}
+#ab-txt{min-width:0;font-size:13px;line-height:1.5}
+.abar .abtn{display:flex;gap:8px;flex:none}
+#v-alloc{padding-bottom:120px}
+.modes button{white-space:nowrap}
+@media (max-width:600px){.modes button{padding:6px 9px;font-size:13px}body.alloc .chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chip .chk::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);display:none}
+.chip[aria-pressed="true"] .chk::after{display:block}
 .notice{margin:0;padding:10px 14px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.6}
 </style>
 </head>
@@ -126,7 +136,7 @@ footer a{color:inherit}
 
 <div><div class="modes" role="group" aria-label="檢視模式"><button id="m-single" aria-pressed="true">單檔檢視</button><button id="m-cmp" aria-pressed="false">多檔比較</button><button id="m-alloc" aria-pressed="false">配置範本</button><button id="m-hold" aria-pressed="false">我的持股</button></div></div>
 <div class="chips" id="chips"></div>
-<section class="card" style="margin-top:16px"><h2>含息年化報酬（3 年）一覽</h2><p class="note">各檔淨值含息報酬的三年年化，由高到低。</p><div class="hbars" id="ann-chart"></div></section>
+<section class="card" id="ann-sec" style="margin-top:16px"><h2>含息年化報酬（3 年）一覽</h2><p class="note">各檔淨值含息報酬的三年年化，由高到低。</p><div class="hbars" id="ann-chart"></div></section>
 <div class="hintrow"><p class="hint" id="hint"></p><button type="button" id="alloc-clear" class="more">清除勾選</button></div>
 
 <!-- 單檔 -->
@@ -159,10 +169,11 @@ footer a{color:inherit}
 <main id="v-alloc" hidden>
 <div style="display:flex;flex-direction:column;gap:20px">
 <p class="notice" role="note">這是網友分享的配置範本，只供參考，不是投資建議。你實際買的在「我的持股」，可以在那裡和範本比較。</p>
+<section class="card" id="sec-look"><details class="fold"><summary><span class="fh">穿透持股</span><span class="fk" id="fk-look"></span></summary><p class="note" id="alloc-cov"></p><p class="note">00428A 申購 2027/1/4–1/6，掛牌日待公告，預計 2027/3 首次除息，掛牌後才納入。00864B 與 00865B 二選一，目前只放 00865B；00864B 僅供參考。</p><div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">占組合 %</th><th class="num">來源 ETF</th></tr></thead><tbody id="look"></tbody></table></div>
+<details class="explain"><summary>說明</summary><div class="note"><span id="alloc-note"></span>以各 ETF 最新持股的權重，乘上配置比例後加總，只顯示比例。同一公司跨市場的對應見 data/stock_alias.csv。債券與待募集的 ETF 不穿透。</div></details></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">配置比例</span><span class="fk" id="fk-alloc"></span></summary><p class="note" id="alloc-sum"></p><div class="scroll"><table><thead><tr><th></th><th>類別</th><th>ETF</th><th class="num">占比 %</th><th>持股資料</th></tr></thead><tbody id="alloc-rows"></tbody></table></div></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">債券 ETF</span><span class="fk" id="fk-bond"></span></summary><div class="scroll"><table><thead><tr><th>代號</th><th class="num">殖利率 %</th><th class="num">折溢價 %</th><th class="num">總費用 %</th><th class="num">規模（億）</th><th>最近配息</th></tr></thead><tbody id="bond-rows"></tbody></table></div><p class="note">匯率與價格波動未接入。資料來自 MoneyDJ。</p></details></section>
-<section class="card"><details class="fold"><summary><span class="fh">穿透持股</span><span class="fk" id="fk-look"></span></summary><p class="note" id="alloc-cov"></p><p class="note">00428A 申購 2027/1/4–1/6，掛牌日待公告，預計 2027/3 首次除息，掛牌後才納入。00864B 與 00865B 二選一，目前只放 00865B；00864B 僅供參考。</p><div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">占組合 %</th><th class="num">來源 ETF</th></tr></thead><tbody id="look"></tbody></table></div>
-<details class="explain"><summary>說明</summary><div class="note"><span id="alloc-note"></span>以各 ETF 最新持股的權重，乘上配置比例後加總，只顯示比例。同一公司跨市場的對應見 data/stock_alias.csv。債券與待募集的 ETF 不穿透。</div></details></details></section>
+
 </div>
 </main>
 
@@ -196,6 +207,7 @@ footer a{color:inherit}
 <div class="ctrl" style="margin:12px 0 0"><button type="button" id="h-export" class="more">匯出備份</button><label class="more" style="cursor:pointer">匯入備份<input type="file" id="h-import" accept="application/json,.json" style="display:none"></label></div>
 </details></section>
 </div></main>
+<div id="alloc-bar" class="abar" hidden><span id="ab-txt"></span><span class="abtn"><button type="button" id="ab-look" class="more">看結果</button><button type="button" id="ab-clear" class="more">清除</button></span></div>
 <main id="v-cmp" hidden>
 <div style="display:flex;flex-direction:column;gap:20px">
 <section class="card"><details class="fold"><summary><span class="fh">重疊程度</span><span class="fk" id="fk-overlap"></span></summary><p class="note">重疊權重：兩檔都持有的股票，各取較小的權重加總。越高代表越沒有分散效果。點格子看明細。</p>
@@ -217,7 +229,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-<div>資料來源：MoneyDJ、SEC（VOO）、證交所與櫃買中心｜收盤後資料，以投信公告為準，不構成投資建議。</div>
+<div>資料來源：MoneyDJ、SEC（VOO）、證交所與櫃買中心｜收盤後資料，以投信公告為準，不構成投資建議。</div><div class="sub">網頁版本 2026-12-26 17:03（台北時間）</div>
 <details class="explain"><summary>資料說明</summary><div class="note">
 <p>持股與基金資料來自 MoneyDJ 全部持股，皆為各檔最新一期；VOO 持股來自 SEC N-PORT（季末申報），含息年化來自 Yahoo 調整後收盤價。股價與產業別來自證交所、櫃買中心。</p>
 <p>00981A 的 12/14、12/18 持股取自自建追蹤表。</p>
@@ -296,6 +308,8 @@ $('m-single').addEventListener('click', () => { st.mode = 'single'; render(); })
 $('m-cmp').addEventListener('click', () => { st.mode = 'cmp'; render(); });
 $('m-alloc').addEventListener('click', () => { st.mode = 'alloc'; render(); });
 $('m-hold').addEventListener('click', () => { st.mode = 'hold'; render(); });
+$('ab-look').addEventListener('click', () => { const d = $('sec-look').querySelector('details'); d.open = true; if ($('sec-look').scrollIntoView) $('sec-look').scrollIntoView({behavior: 'smooth', block: 'start'}); });
+$('ab-clear').addEventListener('click', () => { st.allocSel.clear(); render(); });
 
 // ---------- single ----------
 function kpi(l, v, s) { const d = el('div', null, 'kpi'); d.append(el('div', l, 'l'), el('div', v, 'v')); if (s) d.append(el('div', s, 's')); return d; }
@@ -636,6 +650,10 @@ function renderAlloc() {
   const stocks = Object.values(look).sort((a, b) => b.pct - a.pct);
   const matched = picked.reduce((a, r) => a + r.weight * r.stock_sum / 100, 0);
   $('fk-alloc').textContent = '已選 ' + picked.length + ' 檔';
+  const lookSec = $('sec-look'), lookDet = lookSec.querySelector('details');
+  if (sel.size && !st.lookAuto) { lookDet.open = true; st.lookAuto = true; } if (!sel.size) st.lookAuto = false;
+  $('ab-txt').textContent = '已選 ' + sel.size + ' 檔・占範本 ' + pv(planSel) + (stocks.find(x => x.key === '2330') ? '・台積電 ' + pv(stocks.find(x => x.key === '2330').pct) : '');
+  $('alloc-bar').hidden = st.mode !== 'alloc' || sel.size === 0;
   $('fk-bond').textContent = pv(A.rows.filter(r => r.state === 'bond').reduce((a, r) => a + r.weight, 0));
   const tsm = stocks.find(x => x.key === '2330');
   $('fk-look').textContent = tsm ? '台積電 ' + pv(tsm.pct) : (sel.size ? '' : '未勾選');
@@ -653,7 +671,7 @@ function renderAlloc() {
       el('td', i.aum ? (Number(i.aum) / 100).toLocaleString('zh-TW', {maximumFractionDigits: 1}) : '—', 'num'),
       el('td', d.ex_date ? d.ex_date.replace(/-/g, '/') + ' ' + Number(d.amount).toFixed(3) + ' 元' : '—')); return tr; }));
   const trs = stocks.map(s => { const tr = el('tr'); tr.append(el('td', s.name + (s.key !== s.name ? '（' + s.key + '）' : '')), el('td', pv(s.pct), 'num'), el('td', String(s.n), 'num')); return tr; });
-  if (!sel.size) { const tr = el('tr'), td = el('td', '勾選上方的 ETF 後，這裡會列出穿透持股。', 'empty'); td.colSpan = 3; tr.append(td); $('look').replaceChildren(tr); }
+  if (!sel.size) { const tr = el('tr'), td = el('td', sel.size ? '所選的是債券 ETF，不穿透個股。' : '勾選上方的 ETF 後，這裡會列出穿透持股。', 'empty'); td.colSpan = 3; tr.append(td); $('look').replaceChildren(tr); }
   else $('look').replaceChildren(...capRows(trs, 'look', $('look'), renderAlloc));
 }
 // ---------- 我的持股（只存在這台裝置的瀏覽器，不送出、不進網址）----------
@@ -891,6 +909,8 @@ function render() {
   document.body.classList.toggle('cmp', st.mode === 'cmp');
   document.body.classList.toggle('alloc', st.mode === 'alloc');
   $('alloc-clear').hidden = st.mode !== 'alloc';
+  $('ann-sec').hidden = st.mode === 'alloc';
+  $('alloc-bar').hidden = st.mode !== 'alloc' || st.allocSel.size === 0;
   const TPL = new Map(DATA.alloc.rows.map(r => [r.etf, r.state]));
   document.querySelectorAll('.chip').forEach(b => { const stt = TPL.get(b.dataset.id); b.hidden = st.mode === 'alloc' ? !TPL.has(b.dataset.id) : EXTRA.has(b.dataset.id); b.classList.toggle('off', st.mode === 'alloc' && stt === 'pending'); });
   $('m-single').setAttribute('aria-pressed', st.mode === 'single'); $('m-cmp').setAttribute('aria-pressed', st.mode === 'cmp'); $('m-alloc').setAttribute('aria-pressed', st.mode === 'alloc'); $('m-hold').setAttribute('aria-pressed', st.mode === 'hold');
