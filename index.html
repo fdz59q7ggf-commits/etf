@@ -92,6 +92,10 @@ input[type=search]{min-width:200px}
 [hidden]{display:none!important}
 footer{font-size:12px;color:var(--muted);line-height:1.8}
 footer a{color:inherit}
+.hf{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end;font-size:14px}
+.hf label{display:flex;flex-direction:column;gap:4px;color:var(--muted);min-width:0}
+.hf input,.hf select,.pxin{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-width:0;width:100%}
+.pxin{width:96px}
 </style>
 </head>
 <body>
@@ -101,7 +105,7 @@ footer a{color:inherit}
 <p class="sub">最新持股：2026/12/24。<span id="status" class="sub" style="display:block">最後檢查：2026-12-26 15:17</span></p>
 </header>
 
-<div><div class="modes" role="group" aria-label="檢視模式"><button id="m-single" aria-pressed="true">單檔檢視</button><button id="m-cmp" aria-pressed="false">多檔比較</button><button id="m-alloc" aria-pressed="false">我的配置</button></div></div>
+<div><div class="modes" role="group" aria-label="檢視模式"><button id="m-single" aria-pressed="true">單檔檢視</button><button id="m-cmp" aria-pressed="false">多檔比較</button><button id="m-alloc" aria-pressed="false">我的配置</button><button id="m-hold" aria-pressed="false">我的持股</button></div></div>
 <div class="chips" id="chips"></div>
 <section class="card" style="margin-top:16px"><h2>含息年化報酬（3 年）一覽</h2><p class="note">各檔淨值含息報酬的三年年化，由高到低。</p><div class="hbars" id="ann-chart"></div></section>
 <p class="hint" id="hint"></p>
@@ -142,6 +146,33 @@ footer a{color:inherit}
 </div>
 </main>
 
+<main id="v-hold" hidden>
+<div style="display:flex;flex-direction:column;gap:20px">
+<section class="card"><details class="fold"><summary><span class="fh">我的持股</span><span class="fk" id="fk-hold"></span></summary>
+<p class="note">紀錄只存在這台裝置的瀏覽器，iPhone 與電腦不會同步。請定期用「匯出備份」保存。</p>
+<div class="kpis" id="h-kpis"></div>
+<div class="scroll"><table><thead><tr><th>股票</th><th class="num">股數</th><th class="num">平均成本</th><th class="num">現價</th><th class="num">現值</th><th class="num">損益（%）</th><th class="num">占比 %</th></tr></thead><tbody id="h-rows"></tbody></table></div>
+<p class="note" id="h-unp"></p>
+<details class="explain"><summary>說明</summary><div class="note">平均成本含手續費；賣出時按平均成本計算已實現損益。現價取每日更新的 ETF 市價或股票收盤價，沒有時請直接輸入。不含配息。</div></details>
+</details></section>
+<section class="card"><details class="fold"><summary><span class="fh">新增或修改紀錄</span></summary>
+<div class="hf">
+<label>買賣<select id="h-side"><option value="buy">買進</option><option value="sell">賣出</option></select></label>
+<label>代號<input id="h-code" list="h-codes" autocomplete="off" placeholder="例 0050"></label>
+<label>日期<input id="h-date" type="date"></label>
+<label>股數<input id="h-shares" type="number" inputmode="numeric" min="1" step="1" placeholder="例 2000"></label>
+<label>每股價格<input id="h-price" type="number" inputmode="decimal" min="0" step="any"></label>
+</div>
+<p class="note" id="h-est"></p>
+<details class="explain"><summary>手動填手續費（一般不用）</summary><div class="hf"><label>手續費（選填）<input id="h-fee" type="number" inputmode="decimal" min="0" step="any" placeholder="不填則用 0.1425%"></label></div><div class="note">預設手續費是成交金額 × 0.1425%（不足 1 元捨去），賣出另估證交稅：股票 0.3%，股票型 ETF 0.1%，債券 ETF 免徵（免徵到 2036 年 12 月 31 日）。</div></details>
+<datalist id="h-codes"></datalist>
+<div class="ctrl" style="margin:12px 0 0"><button type="button" id="h-add" class="more">新增紀錄</button><button type="button" id="h-cancel" class="more" hidden>取消修改</button><span class="note" id="h-msg" style="margin:0" aria-live="polite"></span></div>
+</details></section>
+<section class="card"><details class="fold"><summary><span class="fh">買賣紀錄</span><span class="fk" id="fk-recs"></span></summary>
+<div class="scroll"><table><thead><tr><th>日期</th><th>股票</th><th>買賣</th><th class="num">股數</th><th class="num">每股價格</th><th class="num">手續費</th><th class="num">證交稅</th><th></th></tr></thead><tbody id="h-recs"></tbody></table></div>
+<div class="ctrl" style="margin:12px 0 0"><button type="button" id="h-export" class="more">匯出備份</button><label class="more" style="cursor:pointer">匯入備份<input type="file" id="h-import" accept="application/json,.json" style="display:none"></label></div>
+</details></section>
+</div></main>
 <main id="v-cmp" hidden>
 <div style="display:flex;flex-direction:column;gap:20px">
 <section class="card"><details class="fold"><summary><span class="fh">重疊程度</span><span class="fk" id="fk-overlap"></span></summary><p class="note">重疊權重：兩檔都持有的股票，各取較小的權重加總。越高代表越沒有分散效果。點格子看明細。</p>
@@ -209,6 +240,7 @@ const st = {mode: 'single', etf: '0050', sel: new Set(IDS), pa: '0056', pb: '008
 (() => { const p = new URLSearchParams(location.hash.slice(1));
   if (p.get('mode') === 'cmp') st.mode = 'cmp';
   if (p.get('mode') === 'alloc') st.mode = 'alloc';
+  if (p.get('mode') === 'hold') st.mode = 'hold';
   if (IDS.includes(p.get('etf'))) st.etf = p.get('etf');
   if (p.get('sel')) { const s = p.get('sel').split(',').filter(x => IDS.includes(x)); if (s.length >= 2) st.sel = new Set(s); } })();
 const save = () => { const p = new URLSearchParams(); p.set('mode', st.mode); if (st.mode === 'single') p.set('etf', st.etf); else if (st.mode === 'cmp') p.set('sel', [...st.sel].join(',')); history.replaceState(null, '', '#' + p); };
@@ -229,6 +261,7 @@ IDS.forEach(id => { const e = META[id]; const b = el('button', null, 'chip'); b.
 $('m-single').addEventListener('click', () => { st.mode = 'single'; render(); });
 $('m-cmp').addEventListener('click', () => { st.mode = 'cmp'; render(); });
 $('m-alloc').addEventListener('click', () => { st.mode = 'alloc'; render(); });
+$('m-hold').addEventListener('click', () => { st.mode = 'hold'; render(); });
 
 // ---------- single ----------
 function kpi(l, v, s) { const d = el('div', null, 'kpi'); d.append(el('div', l, 'l'), el('div', v, 'v')); if (s) d.append(el('div', s, 's')); return d; }
@@ -586,15 +619,150 @@ function renderAlloc() {
   if (!sel.size) { const tr = el('tr'), td = el('td', '勾選上方的 ETF 後，這裡會列出穿透持股。', 'empty'); td.colSpan = 3; tr.append(td); $('look').replaceChildren(tr); }
   else $('look').replaceChildren(...capRows(trs, 'look', $('look'), renderAlloc));
 }
+// ---------- 我的持股（只存在這台裝置的瀏覽器，不送出、不進網址）----------
+const HK = 'etfMyHoldingsV1';
+const holdLoad = () => { let d = null; try { d = JSON.parse(localStorage.getItem(HK) || 'null'); } catch (e) {} const ok = d && Array.isArray(d.records); return {records: ok ? d.records : [], prices: (ok && d.prices) || {}}; };
+let HOLD = holdLoad();
+const holdSave = () => { try { localStorage.setItem(HK, JSON.stringify(HOLD)); return true; } catch (e) { return false; } };
+const money = n => Math.round(n).toLocaleString('zh-TW');
+const shareText = n => n >= 1000 ? Math.floor(n / 1000).toLocaleString('zh-TW') + ' 張' + (n % 1000 ? ' ' + (n % 1000) + ' 股' : '') : n + ' 股';
+const dateText = d => String(d).replace(/-/g, '/');
+const nameOf = code => META[code] ? META[code].name : (holders.get(code) ? holders.get(code).name : '');
+const latestInfo = {}; (DATA.info || []).forEach(r => { if (!latestInfo[r.etf] || r.date > latestInfo[r.etf].date) latestInfo[r.etf] = r; });
+const stockClose = {}; (DATA.stocks || []).forEach(r => { stockClose[r.code] = r; });
+const quoteOf = code => {
+  const i = latestInfo[code];
+  if (i && Number(i.price) > 0) return {price: Number(i.price), date: i.date, src: '市價'};
+  const s = stockClose[code];
+  if (s && Number(s.close) > 0) return {price: Number(s.close), date: s.date, src: '收盤'};
+  return null; };
+// fee defaults to 成交金額 × 0.1425% (rounded down to whole NT$); a typed fee overrides it per entry.
+// Securities transaction tax on sells: stocks 0.3%, stock ETFs 0.1%, bond ETFs exempt (through 2036-12-31).
+const isTW = code => /^\d/.test(code);
+const autoFee = (shares, price) => Math.floor(shares * price * 0.001425);
+const taxRate = code => code.endsWith('B') ? 0 : code.startsWith('00') ? 0.001 : 0.003;
+const taxOf = r => r.side === 'sell' && isTW(r.code) ? Math.floor(r.shares * r.price * taxRate(r.code)) : 0;
+const feeOf = r => r.feeAuto ? autoFee(r.shares, r.price) : r.fee;
+function updEst() {
+  const code = $('h-code').value.trim().toUpperCase(), shares = Number($('h-shares').value), price = Number($('h-price').value), side = $('h-side').value;
+  if (!code || !(shares > 0) || !(price > 0)) { $('h-est').textContent = '填入代號、股數與價格後，這裡會估出手續費。'; return; }
+  if (!isTW(code)) { $('h-est').textContent = '非台股：手續費請自行填入（選填，預設 0）。'; return; }
+  let t = '手續費估 ' + money(autoFee(shares, price)) + ' 元（成交金額 × 0.1425%）';
+  if (side === 'sell') t += '，證交稅估 ' + money(Math.floor(shares * price * taxRate(code))) + ' 元' + (code.endsWith('B') ? '（債券 ETF 免徵）' : '');
+  $('h-est').textContent = t + '。實際數字不同可在下方手動改。'; }
+// average-cost bookkeeping: buys add shares and cost (fee included); sells take out the average cost
+const holdCalc = recs => {
+  const map = new Map(), bad = new Set();
+  recs.slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.ts - b.ts).forEach(r => {
+    const h = map.get(r.code) || {code: r.code, shares: 0, cost: 0, realized: 0}; map.set(r.code, h);
+    if (r.side === 'buy') { h.shares += r.shares; h.cost += r.shares * r.price + feeOf(r); }
+    else { const avg = h.shares ? h.cost / h.shares : 0; h.realized += r.shares * r.price - feeOf(r) - taxOf(r) - avg * r.shares; h.cost -= avg * r.shares; h.shares -= r.shares; if (h.shares < 0) bad.add(r.code); if (h.shares === 0) h.cost = 0; }
+  });
+  return {map, bad}; };
+const holdCheck = recs => { const {bad} = holdCalc(recs); if (bad.size) { holdMsg('賣出股數超過持有股數：' + [...bad].join('、') + '。未儲存。'); return false; } return true; };
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const holdMsg = t => { $('h-msg').textContent = t || ''; };
+let holdEditId = null;
+function holdReset() { holdEditId = null; $('h-side').value = 'buy'; $('h-code').value = ''; $('h-date').value = today(); $('h-shares').value = ''; $('h-price').value = ''; $('h-fee').value = ''; $('h-add').textContent = '新增紀錄'; $('h-cancel').hidden = true; updEst(); }
+function holdEdit(r) { holdEditId = r.id; $('h-side').value = r.side; $('h-code').value = r.code; $('h-date').value = r.date; $('h-shares').value = r.shares; $('h-price').value = r.price; $('h-fee').value = r.feeAuto ? '' : r.fee; $('h-add').textContent = '儲存修改'; $('h-cancel').hidden = false; holdMsg('修改中，改完按「儲存修改」。'); updEst(); $('h-code').focus(); }
+function holdDelete(r) {
+  if (!confirm('刪除這筆紀錄？')) return;
+  const next = HOLD.records.filter(x => x.id !== r.id);
+  if (!holdCheck(next)) return;
+  HOLD.records = next; holdSave(); if (holdEditId === r.id) holdReset(); holdMsg('已刪除。'); renderHold(); }
+function renderHold() {
+  const {map} = holdCalc(HOLD.records);
+  const list = [...map.values()].filter(h => h.shares > 0);
+  let cost = 0, value = 0, unreal = 0, costPriced = 0, unpriced = 0, realized = 0;
+  map.forEach(h => { realized += h.realized; });
+  list.forEach(h => {
+    h.q = quoteOf(h.code); h.px = h.q ? h.q.price : (HOLD.prices[h.code] ? Number(HOLD.prices[h.code].price) : null);
+    cost += h.cost;
+    if (h.px == null) { unpriced++; return; }
+    h.val = h.shares * h.px; value += h.val; unreal += h.val - h.cost; costPriced += h.cost; });
+  const sg = n => (n > 0 ? '+' : n < 0 ? '−' : '');
+  const pctOf = (n, base) => base ? sg(n) + f2(Math.abs(n / base * 100)) + '%' : '';
+  $('h-kpis').replaceChildren(
+    kpi('持有成本', list.length ? money(cost) + ' 元' : '—', '含手續費'),
+    kpi('現值', value ? money(value) + ' 元' : '—', unpriced ? '有 ' + unpriced + ' 檔沒有現價，未計入' : '依最新市價或收盤'),
+    kpi('未實現損益', value ? sg(unreal) + money(Math.abs(unreal)) + ' 元' : '—', pctOf(unreal, costPriced)),
+    kpi('已實現損益', (map.size ? sg(realized) + money(Math.abs(realized)) : '0') + ' 元', '賣出部分'));
+  $('fk-hold').textContent = list.length ? '現值 ' + money(value) + ' 元' : '尚無持股紀錄';
+  $('h-unp').textContent = unpriced ? '沒有現價的 ' + unpriced + ' 檔請直接在表格輸入現價，只存在這台裝置。' : '';
+  list.sort((a, b) => (b.val || 0) - (a.val || 0));
+  $('h-rows').replaceChildren(...(list.length ? list.map(h => {
+    const tr = el('tr'); tr.append(el('td', h.code + ' ' + nameOf(h.code)), el('td', shareText(h.shares), 'num'), el('td', f2(h.cost / h.shares), 'num'));
+    const pTd = el('td', null, 'num');
+    if (h.q) pTd.append(f2(h.q.price), el('div', h.q.src + ' ' + dateText(h.q.date), 'note'));
+    else { const inp = el('input'); inp.type = 'number'; inp.step = 'any'; inp.min = '0'; inp.className = 'pxin'; inp.setAttribute('aria-label', h.code + ' 現價'); inp.value = h.px == null ? '' : String(h.px);
+      inp.addEventListener('change', () => { const v = Number(inp.value); if (v > 0) HOLD.prices[h.code] = {price: v}; else delete HOLD.prices[h.code]; holdSave(); renderHold(); });
+      pTd.append(inp); }
+    tr.append(pTd);
+    if (h.val != null) { const d = h.val - h.cost; tr.append(el('td', money(h.val), 'num'), el('td', sg(d) + money(Math.abs(d)) + '（' + pctOf(d, h.cost) + '）', 'num'), el('td', f2(h.val / value * 100) + '%', 'num')); }
+    else tr.append(el('td', '—', 'num'), el('td', '—', 'num'), el('td', '—', 'num'));
+    return tr; }) : [(() => { const tr = el('tr'), td = el('td', '還沒有持股紀錄。在下方新增買進紀錄。', 'empty'); td.colSpan = 7; tr.append(td); return tr; })()]));
+  const recs = HOLD.records.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.ts - a.ts);
+  $('fk-recs').textContent = recs.length ? recs.length + ' 筆' : '';
+  $('h-recs').replaceChildren(...(recs.length ? recs.map(r => {
+    const tr = el('tr'), acts = el('td'); const ed = el('button', '編輯', 'more'), dl = el('button', '刪除', 'more');
+    ed.type = 'button'; dl.type = 'button'; ed.addEventListener('click', () => holdEdit(r)); dl.addEventListener('click', () => holdDelete(r));
+    acts.append(ed, dl);
+    tr.append(el('td', dateText(r.date)), el('td', r.code + ' ' + nameOf(r.code)), el('td', r.side === 'buy' ? '買進' : '賣出'), el('td', shareText(r.shares), 'num'), el('td', f2(r.price), 'num'), el('td', money(feeOf(r)) + (r.feeAuto ? ' 估' : ''), 'num'), el('td', r.side === 'sell' ? money(taxOf(r)) : '', 'num'), acts);
+    return tr; }) : [(() => { const tr = el('tr'), td = el('td', '還沒有紀錄。', 'empty'); td.colSpan = 8; tr.append(td); return tr; })()]));
+}
+(() => {
+  const dl = $('h-codes'); IDS.forEach(id => { const o = document.createElement('option'); o.value = id; o.label = META[id].name; dl.append(o); });
+  holders.forEach((v, code) => { if (!IDS.includes(code)) { const o = document.createElement('option'); o.value = code; o.label = v.name; dl.append(o); } });
+  ['h-side', 'h-code', 'h-date', 'h-shares', 'h-price', 'h-fee'].forEach(x => $(x).addEventListener('input', updEst));
+  holdReset();
+  $('h-add').addEventListener('click', () => {
+    const code = $('h-code').value.trim().toUpperCase(), date = $('h-date').value, side = $('h-side').value;
+    const shares = Number($('h-shares').value), price = Number($('h-price').value), typed = $('h-fee').value.trim() !== '', fee = typed ? Number($('h-fee').value) : 0;
+    if (!code) return holdMsg('請輸入代號。');
+    if (!date) return holdMsg('請選擇日期。');
+    if (!Number.isInteger(shares) || shares <= 0) return holdMsg('股數請輸入正整數（1 張 = 1,000 股）。');
+    if (!(price > 0)) return holdMsg('請輸入每股價格。');
+    if (!(fee >= 0)) return holdMsg('手續費請輸入 0 或正數。');
+    const old = holdEditId ? HOLD.records.find(r => r.id === holdEditId) : null;
+    const rec = {id: holdEditId || Date.now().toString(36) + Math.random().toString(36).slice(2, 8), code, side, date, shares, price, fee, feeAuto: !typed && isTW(code), ts: old ? old.ts : Date.now()};
+    const next = holdEditId ? HOLD.records.map(r => r.id === holdEditId ? rec : r) : HOLD.records.concat([rec]);
+    if (!holdCheck(next)) return;
+    HOLD.records = next;
+    if (!holdSave()) return holdMsg('這個瀏覽器無法儲存（可能是無痕模式），紀錄未存。');
+    const was = holdEditId ? '已修改。' : '已新增。';
+    holdReset(); holdMsg(was); renderHold(); });
+  $('h-cancel').addEventListener('click', () => { holdReset(); holdMsg(''); });
+  $('h-export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify({app: 'etf-my-holdings', version: 1, records: HOLD.records, prices: HOLD.prices}, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = 'my-holdings-' + today() + '.json'; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000); holdMsg('已產生備份檔，請妥善保管。'); });
+  $('h-import').addEventListener('change', e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      let d = null; try { d = JSON.parse(rd.result); } catch (err) { return holdMsg('這不是備份檔（格式錯誤），未匯入。'); }
+      const list = d && Array.isArray(d.records) ? d.records : null;
+      if (!list || !list.every(r => r && typeof r.id === 'string' && typeof r.code === 'string' && (r.side === 'buy' || r.side === 'sell') && typeof r.date === 'string' && Number.isInteger(r.shares) && r.shares > 0 && Number(r.price) > 0 && Number(r.fee) >= 0 && Number.isFinite(Number(r.ts))))
+        return holdMsg('備份檔內容不符，未匯入。');
+      const byId = new Map(HOLD.records.map(r => [r.id, r])); list.forEach(r => byId.set(r.id, r));
+      const next = [...byId.values()];
+      if (!holdCheck(next)) return;
+      HOLD.records = next;
+      if (d.prices && typeof d.prices === 'object') Object.assign(HOLD.prices, d.prices);
+      holdSave(); holdMsg('已匯入 ' + list.length + ' 筆紀錄。'); renderHold(); };
+    rd.readAsText(f); });
+})();
+
 function render() {
   drawAnnOverview();
   document.body.classList.toggle('is-us', st.etf === 'VOO' && st.mode === 'single');
   document.body.classList.toggle('cmp', st.mode === 'cmp');
-  $('m-single').setAttribute('aria-pressed', st.mode === 'single'); $('m-cmp').setAttribute('aria-pressed', st.mode === 'cmp'); $('m-alloc').setAttribute('aria-pressed', st.mode === 'alloc');
-  $('v-single').hidden = st.mode !== 'single'; $('v-cmp').hidden = st.mode !== 'cmp'; $('v-alloc').hidden = st.mode !== 'alloc';
+  $('m-single').setAttribute('aria-pressed', st.mode === 'single'); $('m-cmp').setAttribute('aria-pressed', st.mode === 'cmp'); $('m-alloc').setAttribute('aria-pressed', st.mode === 'alloc'); $('m-hold').setAttribute('aria-pressed', st.mode === 'hold');
+  $('v-single').hidden = st.mode !== 'single'; $('v-cmp').hidden = st.mode !== 'cmp'; $('v-alloc').hidden = st.mode !== 'alloc'; $('v-hold').hidden = st.mode !== 'hold'; $('chips').hidden = st.mode === 'hold';
   document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', st.mode === 'single' ? b.dataset.id === st.etf : st.mode === 'alloc' ? st.allocSel.has(b.dataset.id) : st.sel.has(b.dataset.id)));
-  $('hint').textContent = st.mode === 'alloc' ? '我的配置：勾選要計算穿透持股的 ETF，預設不勾選。' : st.mode === 'single' ? '目前查看：' + st.etf + ' ' + META[st.etf].name + '。點其他卡片切換。' : '已勾選 ' + st.sel.size + ' 檔（至少 2 檔），點卡片可加入或移除。';
-  if (st.mode === 'single') renderSingle(); else if (st.mode === 'cmp') renderCmp(); else renderAlloc();
+  $('hint').textContent = st.mode === 'hold' ? '我的持股：紀錄只存在這台裝置的瀏覽器。' : st.mode === 'alloc' ? '我的配置：勾選要計算穿透持股的 ETF，預設不勾選。' : st.mode === 'single' ? '目前查看：' + st.etf + ' ' + META[st.etf].name + '。點其他卡片切換。' : '已勾選 ' + st.sel.size + ' 檔（至少 2 檔），點卡片可加入或移除。';
+  if (st.mode === 'single') renderSingle(); else if (st.mode === 'cmp') renderCmp(); else if (st.mode === 'hold') renderHold(); else renderAlloc();
   save();
 }
 render();
