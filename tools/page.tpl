@@ -96,6 +96,7 @@ footer a{color:inherit}
 .hf label{display:flex;flex-direction:column;gap:4px;color:var(--muted);min-width:0}
 .hf input,.hf select,.pxin{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-width:0;width:100%}
 .pxin{width:96px}
+.notice{margin:0;padding:10px 14px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.6}
 </style>
 </head>
 <body>
@@ -148,8 +149,8 @@ footer a{color:inherit}
 
 <main id="v-hold" hidden>
 <div style="display:flex;flex-direction:column;gap:20px">
+<p class="notice" role="note">紀錄只存在你這台裝置的瀏覽器，不會上傳，別人看不到。換裝置或清除瀏覽器資料就會看不到，請定期匯出備份。</p>
 <section class="card"><details class="fold"><summary><span class="fh">我的持股</span><span class="fk" id="fk-hold"></span></summary>
-<p class="note">紀錄只存在這台裝置的瀏覽器，iPhone 與電腦不會同步。請定期用「匯出備份」保存。</p>
 <div class="kpis" id="h-kpis"></div>
 <div class="scroll"><table><thead><tr><th>股票</th><th class="num">股數</th><th class="num">平均成本</th><th class="num">現價</th><th class="num">現值</th><th class="num">損益（%）</th><th class="num">占比 %</th></tr></thead><tbody id="h-rows"></tbody></table></div>
 <p class="note" id="h-unp"></p>
@@ -761,7 +762,7 @@ function render() {
   $('m-single').setAttribute('aria-pressed', st.mode === 'single'); $('m-cmp').setAttribute('aria-pressed', st.mode === 'cmp'); $('m-alloc').setAttribute('aria-pressed', st.mode === 'alloc'); $('m-hold').setAttribute('aria-pressed', st.mode === 'hold');
   $('v-single').hidden = st.mode !== 'single'; $('v-cmp').hidden = st.mode !== 'cmp'; $('v-alloc').hidden = st.mode !== 'alloc'; $('v-hold').hidden = st.mode !== 'hold'; $('chips').hidden = st.mode === 'hold';
   document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', st.mode === 'single' ? b.dataset.id === st.etf : st.mode === 'alloc' ? st.allocSel.has(b.dataset.id) : st.sel.has(b.dataset.id)));
-  $('hint').textContent = st.mode === 'hold' ? '我的持股：紀錄只存在這台裝置的瀏覽器。' : st.mode === 'alloc' ? '我的配置：勾選要計算穿透持股的 ETF，預設不勾選。' : st.mode === 'single' ? '目前查看：' + st.etf + ' ' + META[st.etf].name + '。點其他卡片切換。' : '已勾選 ' + st.sel.size + ' 檔（至少 2 檔），點卡片可加入或移除。';
+  $('hint').textContent = st.mode === 'hold' ? '' : st.mode === 'alloc' ? '我的配置：勾選要計算穿透持股的 ETF，預設不勾選。' : st.mode === 'single' ? '目前查看：' + st.etf + ' ' + META[st.etf].name + '。點其他卡片切換。' : '已勾選 ' + st.sel.size + ' 檔（至少 2 檔），點卡片可加入或移除。';
   if (st.mode === 'single') renderSingle(); else if (st.mode === 'cmp') renderCmp(); else if (st.mode === 'hold') renderHold(); else renderAlloc();
   save();
 }
