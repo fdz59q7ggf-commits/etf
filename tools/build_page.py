@@ -122,8 +122,15 @@ def main():
     latest = max(r['date'] for r in snap).replace('-', '/')
     imap = {r['code']: r['industry'] for r in load_csv('industry_map.csv')}
     sect = derive_sectors(snap, imap)
+    bonds = []
+    info_all = load_csv('etf_info.csv'); div_all = load_csv('dividends.csv')
+    for bd in load_csv('bonds.csv'):
+        inf = sorted([r for r in info_all if r['etf'] == bd['etf']], key=lambda r: r['date'])
+        dv = sorted([r for r in div_all if r['etf'] == bd['etf']], key=lambda r: r.get('ex_date', ''))
+        bonds.append({**bd, 'info': inf[-1] if inf else {}, 'last_div': dv[-1] if dv else {}})
     alias = {r['alias_code']: (r['canonical_code'], r['canonical_name']) for r in load_csv('stock_alias.csv')}
     alloc = derive_alloc(snap, load_csv('allocation.csv'), alias)
+    alloc['bonds'] = bonds
     def load(name):
         path = ROOT / 'data' / name
         return list(csv.DictReader(open(path, encoding='utf-8'))) if path.exists() else []

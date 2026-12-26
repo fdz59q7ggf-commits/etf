@@ -16,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SNAP = ROOT / 'data/snapshots.csv'
 STATUS = ROOT / 'data/status.json'
+BONDS = ['00864B', '00865B']
 ETFS = ['0050', '0056', '00878', '00919', '00929', '00981A', '00403A', '00991A', '009816', '00713',
         '00935', '00418A', '00412A', '009811', '00662', '00830', '00411A', '00401A', '00404A', '00406A']
 FIELDS = ['date', 'etf', 'code', 'name', 'type', 'shares', 'weight']
@@ -288,7 +289,7 @@ def attempt(fn, tries=3):
     raise last
 
 
-def update_fund_info(etf, errors):
+def update_fund_info(etf, errors, fund_only=False):
     """Fund-level facts: NAV/premium, AUM, fees, yield, holders, dividends. Failures are reported, not fatal.
     If a page still fails after retries, the previous fund facts stay in place."""
     try:
@@ -300,7 +301,10 @@ def update_fund_info(etf, errors):
         errors.append(f'{etf} 基金資訊: {e}（沿用上次資料）')
         return
     # Industry split and period returns: optional, a failure here must not drop the other fund facts.
+    # Bond ETFs have no stock holdings, so this part is skipped for them.
     try:
+        if fund_only:
+            raise StopIteration
         sectors = attempt(lambda: parse_sectors(fetch_page(etf, 'Basic0007')))
         perf_rows = attempt(lambda: parse_perf(fetch_page(etf, 'Basic0008')))
         # each row carries its own as-of date (市價 and 淨值 can differ by a trading day)
@@ -312,6 +316,8 @@ def update_fund_info(etf, errors):
             replace_etf_rows(SECT, etf, [{k: s[k] for k in ('date', 'sector', 'pct')} for s in sectors], SECT_FIELDS)
         if perf:
             replace_etf_rows(PERF, etf, [{k: r[k] for k in PERF_FIELDS[1:]} for r in perf], PERF_FIELDS)
+    except StopIteration:
+        pass
     except Exception as e:
         errors.append(f'{etf} 產業與績效: {e}')
     info = list(csv.DictReader(open(INFO, encoding='utf-8'))) if INFO.exists() else []
@@ -354,6 +360,9 @@ def main():
     print(f'appended {len(new)} rows')
     for e in errors:
         print('ERROR', e, file=sys.stderr)
+    # bond ETFs: fund facts only (yield, premium, fees, size, dividends), no holdings
+    for etf in BONDS:
+        update_fund_info(etf, errors, fund_only=True)
     write_status(errors)
     if errors:
         sys.exit(1)  # the job turns red so a failure is never silent

@@ -129,6 +129,7 @@ footer a{color:inherit}
 <main id="v-alloc" hidden>
 <div style="display:flex;flex-direction:column;gap:20px">
 <section class="card"><h2>配置比例</h2><p class="note" id="alloc-sum"></p><div class="scroll"><table><thead><tr><th>類別</th><th>ETF</th><th class="num">占比 %</th><th>持股資料</th></tr></thead><tbody id="alloc-rows"></tbody></table></div></section>
+<section class="card"><h2>債券 ETF</h2><div class="scroll"><table><thead><tr><th>代號</th><th class="num">殖利率 %</th><th class="num">折溢價 %</th><th class="num">總費用 %</th><th class="num">規模（億）</th><th>最近配息</th></tr></thead><tbody id="bond-rows"></tbody></table></div><p class="note">匯率與價格波動未接入。資料來自 MoneyDJ。</p></section>
 <section class="card"><h2>穿透持股</h2><p class="note" id="alloc-cov"></p><p class="note">00428A 申購 2027/1/4–1/6，掛牌日待公告，預計 2027/3 首次除息，掛牌後才納入。00864B 與 00865B 二選一，目前只放 00865B；00864B 僅供參考。</p><div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">占組合 %</th><th class="num">來源 ETF</th></tr></thead><tbody id="look"></tbody></table></div>
 <details class="explain"><summary>說明</summary><div class="note">以各 ETF 最新持股的權重，乘上配置比例後加總，只顯示比例。同一公司跨市場的對應見 data/stock_alias.csv。債券與待募集的 ETF 不穿透。</div></details></section>
 </div>
@@ -532,8 +533,14 @@ function renderAlloc() {
   $('alloc-rows').replaceChildren(...A.rows.map(r => { const tr = el('tr');
     tr.append(el('td', r.group), el('td', r.etf), el('td', pv(r.weight), 'num'), el('td', r.state === 'ok' ? '持股 ' + r.date.replace(/-/g, '/') : names[r.state] || '')); return tr; }));
   $('alloc-sum').textContent = '合計 ' + pv(A.planned + (A.rows.find(r => r.state === 'pending') ? Number(A.rows.find(r => r.state === 'pending').weight) : 0)) + '（含待募集 1.5%）。';
-  const cov = A.planned ? A.covered / A.planned * 100 : 0;
-  $('alloc-cov').textContent = '已穿透部分佔計畫配置 ' + pv(cov) + '；其餘為債券或尚無持股資料。';
+  const pend = A.rows.filter(r => r.state === 'pending').reduce((a, r) => a + Number(r.weight), 0);
+  const bond = A.rows.filter(r => r.state === 'bond' || r.state === 'nodata').reduce((a, r) => a + Number(r.weight), 0);
+  $('alloc-cov').textContent = '穿透覆蓋 ' + pv(A.covered / (A.planned + pend) * 100) + '（占全部配置）；債券 ' + pv(bond) + ' 與待募集 ' + pv(pend) + ' 不穿透。穿透比例是占整體組合的比例，覆蓋率不影響它。';
+  const dash = v => (v === '' || v == null || isNaN(Number(v))) ? '—' : f2(Number(v));
+  $('bond-rows').replaceChildren(...A.bonds.map(b => { const tr = el('tr'); const i = b.info || {}, d = b.last_div || {};
+    tr.append(el('td', b.etf + ' ' + b.name + '（' + b.dist + '）'), el('td', dash(i.yield), 'num'), el('td', dash(i.premium), 'num'), el('td', dash(i.total_fee), 'num'),
+      el('td', i.aum ? (Number(i.aum) / 100).toLocaleString('zh-TW', {maximumFractionDigits: 1}) : '—', 'num'),
+      el('td', d.ex_date ? d.ex_date.replace(/-/g, '/') + ' ' + Number(d.amount).toFixed(3) + ' 元' : '—')); return tr; }));
   const trs = A.stocks.map(s => { const tr = el('tr'); tr.append(el('td', s.name + (s.key !== s.name ? '（' + s.key + '）' : '')), el('td', pv(s.pct), 'num'), el('td', String(s.n), 'num')); return tr; });
   $('look').replaceChildren(...capRows(trs, 'look', $('look'), renderAlloc));
 }
