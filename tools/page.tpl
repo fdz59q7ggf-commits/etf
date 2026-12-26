@@ -56,6 +56,12 @@ td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 .add{color:var(--ok)}.del{color:var(--bad)}.newc{color:var(--new)}
 .lot{color:var(--accent);font-weight:700}.fut{font-weight:600}.odd{color:var(--muted);font-size:12px;font-weight:400}
 .add .lot,.del .lot{color:inherit}
+.fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary::after{content:"＋";color:var(--muted);font-size:20px;line-height:1}
+.fold[open]>summary::after{content:"－"}
+.fh{font-size:18px;font-weight:600;margin:0;padding:2px 0 10px;display:block;flex:1}
+.fold>*:not(summary){margin-top:12px}
 .explain{margin:0 0 8px}.explain summary{cursor:pointer;color:var(--muted);font-size:13px}
 .sortbtn{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;text-decoration:underline dotted}
 .ctrl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px;font-size:14px}
@@ -104,54 +110,54 @@ footer a{color:inherit}
 <div style="display:flex;flex-direction:column;gap:20px">
 <div class="kpis" id="kpis"></div>
 <div class="grid2">
-<section class="card tw-only"><h2>持股異動追蹤</h2>
+<section class="card tw-only"><details class="fold"><summary><span class="fh">持股異動追蹤</span></summary>
 <details class="explain"><summary>說明</summary><div class="note">增加＝加碼、減少＝減碼；前期沒有＝新進、最新沒有或只剩 0＝刪除。「照比例加碼／減碼」是申購或贖回造成，變動幅度接近全部持股的中位數。期貨另列為期貨部位。權重變動也可能只是股價漲跌。</div></details>
 <div class="ctrl"><label>和 <select id="t-prev" aria-label="比較的前期日期"></select> 比</label><span id="t-latest" class="note" style="margin:0"></span><label><input type="checkbox" id="t-only" checked> 只看有變動</label></div>
 <div class="stats" id="t-stats"></div>
 <div class="scroll tall"><table><thead><tr><th class="nmcol">股票</th><th class="num">前期張</th><th class="num">最新張</th><th class="num">變動</th><th class="num"><button type="button" id="t-pct" class="sortbtn">變動 %</button></th><th class="num">權重 %</th><th></th></tr></thead><tbody id="track"></tbody></table></div>
-</section>
-<section class="card"><h2>權重最高的 15 檔</h2><p class="note" id="hb-note"></p><div class="hbars" id="hbars"></div></section>
+</details></section>
+<section class="card"><details class="fold"><summary><span class="fh">權重最高的 15 檔</span></summary><p class="note" id="hb-note"></p><div class="hbars" id="hbars"></div></details></section>
 </div>
-<section class="card"><h2>完整持股</h2>
+<section class="card"><details class="fold"><summary><span class="fh">完整持股</span></summary>
 <div class="ctrl"><input type="search" id="h-q" placeholder="搜尋股票名稱或代號" aria-label="搜尋持股"><span class="note" style="margin:0" id="h-count"></span></div>
-<div class="scroll tall"><table><thead><tr><th class="num">#</th><th>代號</th><th>股票</th><th class="num">張數</th><th class="num">權重 %</th><th class="num">收盤</th><th class="num">漲跌 %</th><th class="num">本益比</th><th class="num">殖利率 %</th><th>也被這些 ETF 持有</th></tr></thead><tbody id="holdings"></tbody></table></div></section>
-<section class="card tw-only"><h2>報酬與產業分布</h2><p class="note">報酬含息，單位為百分比。產業依每日持股權重計算；「未分類」是查不到產業別的股票。</p><div class="hbars" id="sect-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note" id="perf-t"></div><div class="scroll"><table><thead><tr><th>期間</th><th class="num">市價</th><th class="num">淨值</th><th class="num">含息年化（淨值）</th></tr></thead><tbody id="perf"></tbody></table></div></div><div><div class="note" id="sect-t"></div><div class="scroll tall"><table><thead><tr><th>產業</th><th class="num">比例 %</th></tr></thead><tbody id="sect"></tbody></table></div></div></div></section>
-<section class="card tw-only"><h2>基金資訊：配息與受益人數</h2><div class="note">近 12 次配息（每單位，元）</div><div class="hbars" id="div-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="scroll tall"><table><thead><tr><th>除息日</th><th>發放日</th><th class="num">配息</th><th class="num">年化配息率 %</th></tr></thead><tbody id="divs"></tbody></table></div></div><div><div class="note">受益人數（月）</div><div class="scroll tall"><table><thead><tr><th>月份</th><th class="num">受益人數</th><th class="num">月增率 %</th><th class="num">規模（億）</th></tr></thead><tbody id="holdn"></tbody></table></div></div></div></section>
-<section class="card"><h2>最近一次成分股調整</h2><div id="chg"></div></section>
-<div class="kpis" id="kpis-mid"></div>
-<div class="kpis tw-only" id="kpis2"></div>
+<div class="scroll tall"><table><thead><tr><th class="num">#</th><th>代號</th><th>股票</th><th class="num">張數</th><th class="num">權重 %</th><th class="num">收盤</th><th class="num">漲跌 %</th><th class="num">本益比</th><th class="num">殖利率 %</th><th>也被這些 ETF 持有</th></tr></thead><tbody id="holdings"></tbody></table></div></details></section>
+<section class="card tw-only"><details class="fold"><summary><span class="fh">報酬與產業分布</span></summary><p class="note">報酬含息，單位為百分比。產業依每日持股權重計算；「未分類」是查不到產業別的股票。</p><div class="hbars" id="sect-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="note" id="perf-t"></div><div class="scroll"><table><thead><tr><th>期間</th><th class="num">市價</th><th class="num">淨值</th><th class="num">含息年化（淨值）</th></tr></thead><tbody id="perf"></tbody></table></div></div><div><div class="note" id="sect-t"></div><div class="scroll tall"><table><thead><tr><th>產業</th><th class="num">比例 %</th></tr></thead><tbody id="sect"></tbody></table></div></div></div></details></section>
+<section class="card tw-only"><details class="fold"><summary><span class="fh">基金資訊：配息與受益人數</span></summary><div class="note">近 12 次配息（每單位，元）</div><div class="hbars" id="div-bars" style="margin-bottom:12px"></div><div class="grid2"><div><div class="scroll tall"><table><thead><tr><th>除息日</th><th>發放日</th><th class="num">配息</th><th class="num">年化配息率 %</th></tr></thead><tbody id="divs"></tbody></table></div></div><div><div class="note">受益人數（月）</div><div class="scroll tall"><table><thead><tr><th>月份</th><th class="num">受益人數</th><th class="num">月增率 %</th><th class="num">規模（億）</th></tr></thead><tbody id="holdn"></tbody></table></div></div></div></details></section>
+<section class="card"><details class="fold"><summary><span class="fh">最近一次成分股調整</span></summary><div id="chg"></div></details></section>
+<details class="fold"><summary><span class="fh">其他指標</span></summary><div class="kpis" id="kpis-mid"></div>
+<div class="kpis tw-only" id="kpis2"></div></details>
 <details class="explain"><summary>說明</summary><div class="note">前十大合計超過 60% 為集中度高、45% 至 60% 為中等、低於 45% 為分散（經驗上的粗略標準）。</div></details>
-<section class="card"><h2>基本資料</h2><div class="kpis" id="kpis3"></div></section>
+<section class="card"><details class="fold"><summary><span class="fh">基本資料</span></summary><div class="kpis" id="kpis3"></div></details></section>
 </div>
 </main>
 
 <!-- 比較 -->
 <main id="v-alloc" hidden>
 <div style="display:flex;flex-direction:column;gap:20px">
-<section class="card"><h2>配置比例</h2><p class="note" id="alloc-sum"></p><div class="scroll"><table><thead><tr><th>類別</th><th>ETF</th><th class="num">占比 %</th><th>持股資料</th></tr></thead><tbody id="alloc-rows"></tbody></table></div></section>
-<section class="card"><h2>債券 ETF</h2><div class="scroll"><table><thead><tr><th>代號</th><th class="num">殖利率 %</th><th class="num">折溢價 %</th><th class="num">總費用 %</th><th class="num">規模（億）</th><th>最近配息</th></tr></thead><tbody id="bond-rows"></tbody></table></div><p class="note">匯率與價格波動未接入。資料來自 MoneyDJ。</p></section>
-<section class="card"><h2>穿透持股</h2><p class="note" id="alloc-cov"></p><p class="note">00428A 申購 2027/1/4–1/6，掛牌日待公告，預計 2027/3 首次除息，掛牌後才納入。00864B 與 00865B 二選一，目前只放 00865B；00864B 僅供參考。</p><div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">占組合 %</th><th class="num">來源 ETF</th></tr></thead><tbody id="look"></tbody></table></div>
-<details class="explain"><summary>說明</summary><div class="note">以各 ETF 最新持股的權重，乘上配置比例後加總，只顯示比例。同一公司跨市場的對應見 data/stock_alias.csv。債券與待募集的 ETF 不穿透。</div></details></section>
+<section class="card"><details class="fold"><summary><span class="fh">配置比例</span></summary><p class="note" id="alloc-sum"></p><div class="scroll"><table><thead><tr><th>類別</th><th>ETF</th><th class="num">占比 %</th><th>持股資料</th></tr></thead><tbody id="alloc-rows"></tbody></table></div></details></section>
+<section class="card"><details class="fold"><summary><span class="fh">債券 ETF</span></summary><div class="scroll"><table><thead><tr><th>代號</th><th class="num">殖利率 %</th><th class="num">折溢價 %</th><th class="num">總費用 %</th><th class="num">規模（億）</th><th>最近配息</th></tr></thead><tbody id="bond-rows"></tbody></table></div><p class="note">匯率與價格波動未接入。資料來自 MoneyDJ。</p></details></section>
+<section class="card"><details class="fold"><summary><span class="fh">穿透持股</span></summary><p class="note" id="alloc-cov"></p><p class="note">00428A 申購 2027/1/4–1/6，掛牌日待公告，預計 2027/3 首次除息，掛牌後才納入。00864B 與 00865B 二選一，目前只放 00865B；00864B 僅供參考。</p><div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">占組合 %</th><th class="num">來源 ETF</th></tr></thead><tbody id="look"></tbody></table></div>
+<details class="explain"><summary>說明</summary><div class="note">以各 ETF 最新持股的權重，乘上配置比例後加總，只顯示比例。同一公司跨市場的對應見 data/stock_alias.csv。債券與待募集的 ETF 不穿透。</div></details></details></section>
 </div>
 </main>
 
 <main id="v-cmp" hidden>
 <div style="display:flex;flex-direction:column;gap:20px">
-<section class="card"><h2>重疊程度</h2><p class="note">重疊權重：兩檔都持有的股票，各取較小的權重加總。越高代表越沒有分散效果。點格子看明細。</p>
-<div class="scroll"><table class="hm"><thead id="hmhead"></thead><tbody id="heatmap"></tbody></table></div></section>
-<section class="card"><h2>含息年化報酬排行</h2><p class="note">依含息年化由高到低排序；點欄位標題可改排序。</p>
-<div class="scroll"><table><thead id="cmp-head"></thead><tbody id="cmp-perf"></tbody></table></div></section>
-<section class="card"><h2>兩檔明細</h2>
+<section class="card"><details class="fold"><summary><span class="fh">重疊程度</span></summary><p class="note">重疊權重：兩檔都持有的股票，各取較小的權重加總。越高代表越沒有分散效果。點格子看明細。</p>
+<div class="scroll"><table class="hm"><thead id="hmhead"></thead><tbody id="heatmap"></tbody></table></div></details></section>
+<section class="card"><details class="fold" open><summary><span class="fh">含息年化報酬排行</span></summary><p class="note">依含息年化由高到低排序；點欄位標題可改排序。</p>
+<div class="scroll"><table><thead id="cmp-head"></thead><tbody id="cmp-perf"></tbody></table></div></details></section>
+<section class="card"><details class="fold"><summary><span class="fh">兩檔明細</span></summary>
 <div class="ctrl"><select id="pa" aria-label="第一檔"></select><span>vs</span><select id="pb" aria-label="第二檔"></select><span id="p-sum" class="note" style="margin:0"></span></div>
 <div class="legend"><span><i style="background:var(--accent)"></i><span id="lg-a"></span></span><span><i style="background:var(--accent2)"></i><span id="lg-b"></span></span></div>
 <div class="scroll tall"><table><thead><tr><th>共同持股</th><th>權重比較</th><th class="num" id="th-a"></th><th class="num" id="th-b"></th></tr></thead><tbody id="pair"></tbody></table></div>
 <div class="grid2" style="margin-top:14px"><div><div class="note" id="only-a-t"></div><div class="pills" id="only-a"></div></div><div><div class="note" id="only-b-t"></div><div class="pills" id="only-b"></div></div></div>
-</section>
-<section class="card"><h2>個股查詢：哪些 ETF 持有它？</h2>
+</details></section>
+<section class="card"><details class="fold"><summary><span class="fh">個股查詢：哪些 ETF 持有它？</span></summary>
 <div class="ctrl"><input type="search" id="s-q" placeholder="例如：台積電、2382" aria-label="查詢個股" list="s-list"><datalist id="s-list"></datalist></div>
-<div id="s-res" class="note"></div></section>
-<section class="card"><h2>共同持股排行</h2><p class="note">被至少 2 檔同時持有的股票。</p>
-<div class="scroll tall"><table><thead id="cmhead"></thead><tbody id="common"></tbody></table></div></section>
+<div id="s-res" class="note"></div></details></section>
+<section class="card"><details class="fold"><summary><span class="fh">共同持股排行</span></summary><p class="note">被至少 2 檔同時持有的股票。</p>
+<div class="scroll tall"><table><thead id="cmhead"></thead><tbody id="common"></tbody></table></div></details></section>
 </div>
 </main>
 
