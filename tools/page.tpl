@@ -94,7 +94,7 @@ footer a{color:inherit}
 <p class="sub">最新持股：__LATEST__。<span id="status" class="sub" style="display:block">__STATUS__</span></p>
 </header>
 
-<div><div class="modes" role="group" aria-label="檢視模式"><button id="m-single" aria-pressed="true">單檔檢視</button><button id="m-cmp" aria-pressed="false">多檔比較</button></div></div>
+<div><div class="modes" role="group" aria-label="檢視模式"><button id="m-single" aria-pressed="true">單檔檢視</button><button id="m-cmp" aria-pressed="false">多檔比較</button><button id="m-alloc" aria-pressed="false">我的配置</button></div></div>
 <div class="chips" id="chips"></div>
 <section class="card" style="margin-top:16px"><h2>含息年化報酬（3 年）一覽</h2><p class="note">各檔淨值含息報酬的三年年化，由高到低。</p><div class="hbars" id="ann-chart"></div></section>
 <p class="hint" id="hint"></p>
@@ -126,6 +126,14 @@ footer a{color:inherit}
 </main>
 
 <!-- 比較 -->
+<main id="v-alloc" hidden>
+<div style="display:flex;flex-direction:column;gap:20px">
+<section class="card"><h2>配置比例</h2><p class="note" id="alloc-sum"></p><div class="scroll"><table><thead><tr><th>類別</th><th>ETF</th><th class="num">占比 %</th><th>持股資料</th></tr></thead><tbody id="alloc-rows"></tbody></table></div></section>
+<section class="card"><h2>穿透持股</h2><p class="note" id="alloc-cov"></p><p class="note">00428A 申購 2027/1/4–1/6，掛牌日待公告，預計 2027/3 首次除息，掛牌後才納入。00864B 與 00865B 二選一，目前只放 00865B；00864B 僅供參考。</p><div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">占組合 %</th><th class="num">來源 ETF</th></tr></thead><tbody id="look"></tbody></table></div>
+<details class="explain"><summary>說明</summary><div class="note">以各 ETF 最新持股的權重，乘上配置比例後加總，只顯示比例。同一公司跨市場的對應見 data/stock_alias.csv。債券與待募集的 ETF 不穿透。</div></details></section>
+</div>
+</main>
+
 <main id="v-cmp" hidden>
 <div style="display:flex;flex-direction:column;gap:20px">
 <section class="card"><h2>重疊程度</h2><p class="note">重疊權重：兩檔都持有的股票，各取較小的權重加總。越高代表越沒有分散效果。點格子看明細。</p>
@@ -192,6 +200,7 @@ const overlap = (a, b) => { let c = 0, ov = 0; const common = [];
 const st = {mode: 'single', etf: '0050', sel: new Set(IDS), pa: '0056', pb: '00878'};
 (() => { const p = new URLSearchParams(location.hash.slice(1));
   if (p.get('mode') === 'cmp') st.mode = 'cmp';
+  if (p.get('mode') === 'alloc') st.mode = 'alloc';
   if (IDS.includes(p.get('etf'))) st.etf = p.get('etf');
   if (p.get('sel')) { const s = p.get('sel').split(',').filter(x => IDS.includes(x)); if (s.length >= 2) st.sel = new Set(s); } })();
 const save = () => { const p = new URLSearchParams(); p.set('mode', st.mode); if (st.mode === 'single') p.set('etf', st.etf); else p.set('sel', [...st.sel].join(',')); history.replaceState(null, '', '#' + p); };
@@ -210,6 +219,7 @@ IDS.forEach(id => { const e = META[id]; const b = el('button', null, 'chip'); b.
 
 $('m-single').addEventListener('click', () => { st.mode = 'single'; render(); });
 $('m-cmp').addEventListener('click', () => { st.mode = 'cmp'; render(); });
+$('m-alloc').addEventListener('click', () => { st.mode = 'alloc'; render(); });
 
 // ---------- single ----------
 function kpi(l, v, s) { const d = el('div', null, 'kpi'); d.append(el('div', l, 'l'), el('div', v, 'v')); if (s) d.append(el('div', s, 's')); return d; }
@@ -223,7 +233,7 @@ function renderSingle() {
     kpi('前十大合計', f2(top10) + '%', top10 > 60 ? '集中度高' : top10 > 45 ? '集中度中等' : '分散'),
     kpi('最近換股', id === 'VOO' ? '無（指數型）' : (c ? (c.effective === '—' ? '主動調整' : c.effective) : '—'), c ? c.review : ''),
     ...(id === 'VOO' ? [] : [kpi('最像哪一檔', best.o, '重疊權重 ' + f2(best.overlap) + '%')]));
-  $('kpis').replaceChildren(kpi(id === 'VOO' ? '含息年化（3 年，美元）' : '含息年化報酬（3 年）', annRet(id, 'y3') == null ? '—' : f2(annRet(id, 'y3')) + '%', id === 'VOO' ? 'Yahoo 調整後收盤價' : '年化，含配息'), kpi(id === 'VOO' ? '含息年化（成立以來，美元）' : '含息年化報酬（成立以來）', annRet(id, 'since') == null ? '—' : f2(annRet(id, 'since')) + '%', '年化，含配息'));
+  $('kpis').replaceChildren(kpi(id === 'VOO' ? '含息年化（3 年，美元）' : '含息年化報酬（3 年）', annLabel(id, 'y3'), id === 'VOO' ? 'Yahoo 調整後收盤價' : '年化，含配息'), kpi(id === 'VOO' ? '含息年化（成立以來，美元）' : '含息年化報酬（成立以來）', annLabel(id, 'since'), '年化，含配息'));
   $('kpis3').replaceChildren(kpi('持股檔數', h.length + ' 檔', e.index), kpi('追蹤指數', e.index || '—', ''));
   // bars
   const top = h.slice(0, 15); const rest = h.slice(15).reduce((s,r) => s + r.w, 0); const mx = Math.max(top[0].w, rest);
@@ -263,7 +273,7 @@ function compare(id, prevD) {
 }
 // Long tables show the first LIM rows; a button expands them and collapses back to the table's top.
 const LIM = 15;
-function capRows(trs, key, tb) {
+function capRows(trs, key, tb, redraw) {
   if (trs.length <= LIM) return trs;
   st.expand = st.expand || {};
   const open = !!st.expand[key];
@@ -271,7 +281,7 @@ function capRows(trs, key, tb) {
   const btn = el('button', open ? '收合' : '顯示全部 ' + trs.length + ' 檔', 'more'); btn.type = 'button';
   btn.addEventListener('click', () => {
     const sec = tb.closest('section'); st.expand[key] = !open;
-    if (key === 'track') drawTrack(); else drawHoldings();
+    if (redraw) redraw(); else if (key === 'track') drawTrack(); else drawHoldings();
     if (open && sec && sec.scrollIntoView) sec.scrollIntoView({block: 'start'});
   });
   td.append(btn); tr.append(td);
@@ -437,6 +447,14 @@ function yearsSinceInception(id, asOf) {
 }
 
 // annualized total return (%) of one ETF for a key: y1, y3, y5, since
+// the annualized figure, or a plain label while the fund is too young for that period
+function annLabel(id, key) {
+  const v = annRet(id, key); if (v != null) return f2(v) + '%';
+  const yrs = yearsSinceInception(id, latestOf(id));
+  if (key === 'since' && yrs < 1) return '未滿一年';
+  if (key === 'y3' && yrs < 3) return '未滿 3 年';
+  return '—';
+}
 function annRet(id, key) {
   if (id === 'VOO') { const r = (DATA.voo_ret || [])[0]; const v = r ? Number(r[key]) : NaN; return isNaN(v) ? null : v; }
   const nv = (DATA.perf || []).find(r => r.etf === id && r.basis === '淨值');
@@ -508,15 +526,26 @@ function renderFund() {
 }
 
 // ---------- render ----------
+function renderAlloc() {
+  const A = DATA.alloc, pv = v => f2(v) + '%';
+  const names = {'ok': '持股 ' , 'bond': '債券，不穿透', 'nodata': '尚無持股資料', 'pending': '待募集，尚未納入'};
+  $('alloc-rows').replaceChildren(...A.rows.map(r => { const tr = el('tr');
+    tr.append(el('td', r.group), el('td', r.etf), el('td', pv(r.weight), 'num'), el('td', r.state === 'ok' ? '持股 ' + r.date.replace(/-/g, '/') : names[r.state] || '')); return tr; }));
+  $('alloc-sum').textContent = '合計 ' + pv(A.planned + (A.rows.find(r => r.state === 'pending') ? Number(A.rows.find(r => r.state === 'pending').weight) : 0)) + '（含待募集 1.5%）。';
+  const cov = A.planned ? A.covered / A.planned * 100 : 0;
+  $('alloc-cov').textContent = '已穿透部分佔計畫配置 ' + pv(cov) + '；其餘為債券或尚無持股資料。';
+  const trs = A.stocks.map(s => { const tr = el('tr'); tr.append(el('td', s.name + (s.key !== s.name ? '（' + s.key + '）' : '')), el('td', pv(s.pct), 'num'), el('td', String(s.n), 'num')); return tr; });
+  $('look').replaceChildren(...capRows(trs, 'look', $('look'), renderAlloc));
+}
 function render() {
   drawAnnOverview();
   document.body.classList.toggle('is-us', st.etf === 'VOO' && st.mode === 'single');
   document.body.classList.toggle('cmp', st.mode === 'cmp');
-  $('m-single').setAttribute('aria-pressed', st.mode === 'single'); $('m-cmp').setAttribute('aria-pressed', st.mode === 'cmp');
-  $('v-single').hidden = st.mode !== 'single'; $('v-cmp').hidden = st.mode !== 'cmp';
+  $('m-single').setAttribute('aria-pressed', st.mode === 'single'); $('m-cmp').setAttribute('aria-pressed', st.mode === 'cmp'); $('m-alloc').setAttribute('aria-pressed', st.mode === 'alloc');
+  $('v-single').hidden = st.mode !== 'single'; $('v-cmp').hidden = st.mode !== 'cmp'; $('v-alloc').hidden = st.mode !== 'alloc';
   document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', st.mode === 'single' ? b.dataset.id === st.etf : st.sel.has(b.dataset.id)));
   $('hint').textContent = st.mode === 'single' ? '目前查看：' + st.etf + ' ' + META[st.etf].name + '。點其他卡片切換。' : '已勾選 ' + st.sel.size + ' 檔（至少 2 檔），點卡片可加入或移除。';
-  if (st.mode === 'single') renderSingle(); else renderCmp();
+  if (st.mode === 'single') renderSingle(); else if (st.mode === 'cmp') renderCmp(); else renderAlloc();
   save();
 }
 render();

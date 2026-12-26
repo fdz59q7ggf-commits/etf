@@ -56,6 +56,46 @@ def derive_sectors(snap, imap):
     return out
 
 
+def derive_alloc(snap, rows, alias):
+    """「我的配置」: the planned mix (percent of the portfolio) and the look-through stock exposure.
+
+    Each ETF's stock weights are multiplied by its planned weight. Only ETFs with holdings data count;
+    pending ETFs (not yet listed) and ETFs without data are reported as not covered.
+    Percentages only, never amounts.
+    """
+    latest = {}
+    for r in snap:
+        latest[r['etf']] = max(latest.get(r['etf'], ''), r['date'])
+    out_rows, look, names, srcs = [], {}, {}, {}
+    planned = covered = 0.0
+    for a in rows:
+        w = float(a['weight'])
+        if a.get('status') == 'pending':
+            out_rows.append({**a, 'weight': w, 'state': 'pending', 'date': ''})
+            continue
+        planned += w
+        if a.get('status') == 'bond':
+            out_rows.append({**a, 'weight': w, 'state': 'bond', 'date': ''})
+            continue
+        held = [r for r in snap if r['etf'] == a['etf'] and r['date'] == latest.get(a['etf'])]
+        if not held:
+            out_rows.append({**a, 'weight': w, 'state': 'nodata', 'date': ''})
+            continue
+        covered += w
+        out_rows.append({**a, 'weight': w, 'state': 'ok', 'date': latest[a['etf']]})
+        for r in held:
+            if r.get('type') != '股票':
+                continue
+            key = alias.get(r['code'], (r['code'], r['name']))[0]
+            name = alias.get(r['code'], (r['code'], r['name']))[1]
+            look[key] = look.get(key, 0.0) + float(r['weight']) * w / 100
+            names[key] = name
+            srcs.setdefault(key, set()).add(a['etf'])
+    stocks = [{'key': k, 'name': names[k], 'pct': round(v, 3), 'n': len(srcs[k])} for k, v in look.items()]
+    stocks.sort(key=lambda x: -x['pct'])
+    return {'rows': out_rows, 'stocks': stocks, 'planned': round(planned, 2), 'covered': round(covered, 2)}
+
+
 def main():
     snap = list(csv.DictReader(open(ROOT / 'data/snapshots.csv', encoding='utf-8')))
     for r in snap:
@@ -82,6 +122,8 @@ def main():
     latest = max(r['date'] for r in snap).replace('-', '/')
     imap = {r['code']: r['industry'] for r in load_csv('industry_map.csv')}
     sect = derive_sectors(snap, imap)
+    alias = {r['alias_code']: (r['canonical_code'], r['canonical_name']) for r in load_csv('stock_alias.csv')}
+    alloc = derive_alloc(snap, load_csv('allocation.csv'), alias)
     def load(name):
         path = ROOT / 'data' / name
         return list(csv.DictReader(open(path, encoding='utf-8'))) if path.exists() else []
@@ -89,7 +131,7 @@ def main():
                        'info': load('etf_info.csv'), 'div': load('dividends.csv'), 'hold': load('holders.csv'),
                        'sect': sect, 'perf': load('perf.csv'),
                        'derived': derive(snap), 'stocks': load('stocks.csv'),
-                       'voo_ret': voo_ret},
+                       'voo_ret': voo_ret, 'alloc': alloc},
                       ensure_ascii=False)
     # keep scraped text from closing the <script> tag or starting markup
     data = data.replace('<', '\\u003c').replace('>', '\\u003e').replace('&', '\\u0026')
