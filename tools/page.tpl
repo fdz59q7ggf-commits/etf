@@ -753,10 +753,10 @@ function renderHold() {
   const pctOf = (n, base) => base ? sg(n) + f2(Math.abs(n / base * 100)) + '%' : '';
   $('h-kpis').replaceChildren(
     kpi('持有成本', list.length ? money(cost) + ' 元' : '—', '含手續費'),
-    kpi('現值', value ? money(value) + ' 元' : '—', unpriced ? '有 ' + unpriced + ' 檔沒有現價，未計入' : '依最新市價或收盤'),
+    kpi('現值', value ? money(value) + ' 元' : '—', unpriced ? '有 ' + unpriced + ' 檔沒有現價，未計入' : '依市價、收盤或你輸入的現價'),
     kpi('未實現損益', value ? sg(unreal) + money(Math.abs(unreal)) + ' 元' : '—', pctOf(unreal, costPriced)),
     kpi('已實現損益', (map.size ? sg(realized) + money(Math.abs(realized)) : '0') + ' 元', '賣出部分'));
-  $('fk-hold').textContent = list.length ? '現值 ' + money(value) + ' 元' : '尚無持股紀錄';
+  $('fk-hold').textContent = !list.length ? '尚無持股紀錄' : value ? '現值 ' + money(value) + ' 元' : '尚無現價，請輸入';
   $('h-unp').textContent = unpriced ? '沒有現價的 ' + unpriced + ' 檔請直接在表格輸入現價，只存在這台裝置。' : '';
   list.sort((a, b) => (b.val || 0) - (a.val || 0));
   $('h-rows').replaceChildren(...(list.length ? list.map(h => {
