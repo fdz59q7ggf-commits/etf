@@ -118,7 +118,7 @@ footer a{color:inherit}
 <p class="sub">最新持股：__LATEST__。<span id="status" class="sub" style="display:block">__STATUS__</span></p>
 </header>
 
-<div><div class="modes" role="group" aria-label="檢視模式"><button id="m-single" aria-pressed="true">單檔檢視</button><button id="m-cmp" aria-pressed="false">多檔比較</button><button id="m-alloc" aria-pressed="false">我的配置</button><button id="m-hold" aria-pressed="false">我的持股</button></div></div>
+<div><div class="modes" role="group" aria-label="檢視模式"><button id="m-single" aria-pressed="true">單檔檢視</button><button id="m-cmp" aria-pressed="false">多檔比較</button><button id="m-alloc" aria-pressed="false">配置範本</button><button id="m-hold" aria-pressed="false">我的持股</button></div></div>
 <div class="chips" id="chips"></div>
 <section class="card" style="margin-top:16px"><h2>含息年化報酬（3 年）一覽</h2><p class="note">各檔淨值含息報酬的三年年化，由高到低。</p><div class="hbars" id="ann-chart"></div></section>
 <p class="hint" id="hint"></p>
@@ -152,6 +152,7 @@ footer a{color:inherit}
 <!-- 比較 -->
 <main id="v-alloc" hidden>
 <div style="display:flex;flex-direction:column;gap:20px">
+<p class="notice" role="note">這是網友分享的配置範本，只供參考，不是投資建議。你實際買的在「我的持股」，可以在那裡和範本比較。</p>
 <section class="card"><details class="fold"><summary><span class="fh">配置比例</span><span class="fk" id="fk-alloc"></span></summary><p class="note" id="alloc-sum"></p><button type="button" id="alloc-clear" class="more">清除勾選</button><div class="scroll"><table><thead><tr><th></th><th>類別</th><th>ETF</th><th class="num">占比 %</th><th>持股資料</th></tr></thead><tbody id="alloc-rows"></tbody></table></div></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">債券 ETF</span><span class="fk" id="fk-bond"></span></summary><div class="scroll"><table><thead><tr><th>代號</th><th class="num">殖利率 %</th><th class="num">折溢價 %</th><th class="num">總費用 %</th><th class="num">規模（億）</th><th>最近配息</th></tr></thead><tbody id="bond-rows"></tbody></table></div><p class="note">匯率與價格波動未接入。資料來自 MoneyDJ。</p></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">穿透持股</span><span class="fk" id="fk-look"></span></summary><p class="note" id="alloc-cov"></p><p class="note">00428A 申購 2027/1/4–1/6，掛牌日待公告，預計 2027/3 首次除息，掛牌後才納入。00864B 與 00865B 二選一，目前只放 00865B；00864B 僅供參考。</p><div class="scroll tall"><table><thead><tr><th>股票</th><th class="num">占組合 %</th><th class="num">來源 ETF</th></tr></thead><tbody id="look"></tbody></table></div>
@@ -168,6 +169,7 @@ footer a{color:inherit}
 <p class="note" id="h-unp"></p>
 <details class="explain"><summary>說明</summary><div class="note">平均成本含手續費；賣出時按平均成本計算已實現損益。現價取每日更新的 ETF 市價或股票收盤價，沒有時請直接輸入。不含配息。</div></details>
 </details></section>
+<section class="card"><details class="fold"><summary><span class="fh">和網友範本比較</span><span class="fk" id="fk-cmp"></span></summary><div id="cmp-body"></div></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">圖表分析</span><span class="fk" id="fk-chart"></span></summary><div id="ch-body"></div></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">新增或修改紀錄</span></summary>
 <div class="hf">
@@ -622,7 +624,7 @@ function renderAlloc() {
   const matchedAll = A.rows.filter(r => r.state === 'ok').reduce((a, r) => a + r.weight * r.stock_sum / 100, 0);
   $('alloc-note').textContent = '有持股資料的 ETF 占全部配置 ' + pv(okW) + '；依各基金持股權重加總，實際穿透約 ' + pv(matchedAll) + '（部分基金的持股權重合計不到 100%）。';
   $('alloc-cov').textContent = sel.size
-    ? '已選 ETF 占計畫 ' + pv(planSel) + '；依各基金持股權重加總，穿透占組合 ' + pv(matched) + '。'
+    ? '已選 ETF 占範本 ' + pv(planSel) + '；依各基金持股權重加總，穿透占組合 ' + pv(matched) + '。'
     : '勾選上方的 ETF，這裡會顯示所選 ETF 的穿透持股。';
   const dash = v => (v === '' || v == null || isNaN(Number(v))) ? '—' : f2(Number(v));
   $('bond-rows').replaceChildren(...A.bonds.map(b => { const tr = el('tr'); const i = b.info || {}, d = b.last_div || {};
@@ -739,6 +741,33 @@ function renderCharts(list) {
   if (restI > 0) shown.push(['其他 ' + (inds.length - IT) + ' 類', restI]);
   barRows('ch-ind', shown.map(([k, v]) => ({label: k, value: v, text: f2(v / total * 100) + '%'})));
 }
+// ---- compare with the sample allocation (local records only; a difference, not advice) ----
+function renderCompare(list) {
+  const body = $('cmp-body'), A = DATA.alloc.rows; $('fk-cmp').textContent = '';
+  if (!list.length) { body.replaceChildren(el('p', '新增持股後，這裡會和網友配置範本比較每檔的占比。', 'empty')); return; }
+  const priced = list.filter(h => h.val != null), total = priced.reduce((s, h) => s + h.val, 0);
+  if (!priced.length) { body.replaceChildren(el('p', '持股都沒有現價，無法計算占比。', 'empty')); return; }
+  const act = new Map(priced.map(h => [h.code, h.val / total * 100]));
+  const unp = new Set(list.filter(h => h.val == null).map(h => h.code));
+  const rows = A.map(r => ({code: r.etf, tpl: Number(r.weight), state: r.state, act: act.get(r.etf) || 0, unp: unp.has(r.etf)}));
+  priced.filter(h => !A.some(r => r.etf === h.code)).sort((a, b) => b.val - a.val)
+    .forEach(h => rows.push({code: h.code, tpl: null, state: 'out', act: act.get(h.code), unp: false}));
+  const tb = el('tbody');
+  rows.forEach(r => {
+    const tr = el('tr'), nm = el('td', r.code + ' ' + nameOf(r.code));
+    if (r.state === 'out') nm.append(el('span', '不在範本', 'tag add'));
+    if (r.state === 'pending') nm.append(el('span', '待募集', 'tag'));
+    const diff = (r.state === 'pending' || r.unp) ? null : r.act - (r.tpl || 0);
+    tr.append(nm, el('td', r.tpl == null ? '—' : f2(r.tpl) + '%', 'num'),
+      el('td', r.state === 'pending' ? '未掛牌，不計' : r.unp ? '沒有現價' : f2(r.act) + '%', 'num'),
+      el('td', diff == null ? '—' : (Math.abs(diff) < 0.005 ? '' : diff > 0 ? '+' : '−') + f2(Math.abs(diff)), 'num'));
+    tb.append(tr); });
+  const head = el('tr'); ['股票', '範本占比', '你的占比', '差距（百分點）'].forEach((t, i) => head.append(el('th', t, i ? 'num' : '')));
+  const tbl = el('table'); const th = el('thead'); th.append(head); tbl.append(th, tb);
+  const scroll = el('div', null, 'scroll'); scroll.append(tbl);
+  const n = list.filter(h => h.val == null).length;
+  body.replaceChildren(scroll, el('p', '你的占比以有現價的持股為 100%；差距 = 你的占比 − 範本占比。這只是數字對照，不是買賣建議。' + (n ? ' 有 ' + n + ' 檔沒有現價，不計入。' : ''), 'chnote'));
+}
 function renderHold() {
   const {map} = holdCalc(HOLD.records);
   const list = [...map.values()].filter(h => h.shares > 0);
@@ -772,6 +801,7 @@ function renderHold() {
     return tr; }) : [(() => { const tr = el('tr'), td = el('td', '還沒有持股紀錄。在下方新增買進紀錄。', 'empty'); td.colSpan = 7; tr.append(td); return tr; })()]));
   const recs = HOLD.records.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.ts - a.ts);
   renderCharts(list);
+  renderCompare(list);
   $('fk-recs').textContent = recs.length ? recs.length + ' 筆' : '';
   $('h-recs').replaceChildren(...(recs.length ? recs.map(r => {
     const tr = el('tr'), acts = el('td'); const ed = el('button', '編輯', 'more'), dl = el('button', '刪除', 'more');
@@ -831,7 +861,7 @@ function render() {
   $('m-single').setAttribute('aria-pressed', st.mode === 'single'); $('m-cmp').setAttribute('aria-pressed', st.mode === 'cmp'); $('m-alloc').setAttribute('aria-pressed', st.mode === 'alloc'); $('m-hold').setAttribute('aria-pressed', st.mode === 'hold');
   $('v-single').hidden = st.mode !== 'single'; $('v-cmp').hidden = st.mode !== 'cmp'; $('v-alloc').hidden = st.mode !== 'alloc'; $('v-hold').hidden = st.mode !== 'hold'; $('chips').hidden = st.mode === 'hold';
   document.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-pressed', st.mode === 'single' ? b.dataset.id === st.etf : st.mode === 'alloc' ? st.allocSel.has(b.dataset.id) : st.sel.has(b.dataset.id)));
-  $('hint').textContent = st.mode === 'hold' ? '' : st.mode === 'alloc' ? '我的配置：勾選要計算穿透持股的 ETF，預設不勾選。' : st.mode === 'single' ? '目前查看：' + st.etf + ' ' + META[st.etf].name + '。點其他卡片切換。' : '已勾選 ' + st.sel.size + ' 檔（至少 2 檔），點卡片可加入或移除。';
+  $('hint').textContent = st.mode === 'hold' ? '' : st.mode === 'alloc' ? '配置範本（網友分享，僅供參考）：勾選要計算穿透持股的 ETF，預設不勾選。' : st.mode === 'single' ? '目前查看：' + st.etf + ' ' + META[st.etf].name + '。點其他卡片切換。' : '已勾選 ' + st.sel.size + ' 檔（至少 2 檔），點卡片可加入或移除。';
   if (st.mode === 'single') renderSingle(); else if (st.mode === 'cmp') renderCmp(); else if (st.mode === 'hold') renderHold(); else renderAlloc();
   save();
 }
