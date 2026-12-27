@@ -15,6 +15,6 @@ jobs:
             "https://www.tpex.org.tw/openapi/v1/gold/latest" \
             "https://www.tpex.org.tw/web/gold/lateststats/gold_detail.php?stk_no=AU9901&v_type=S" ; do
             echo "=== $u"
-            curl -sS -m 30 -o /tmp/out.txt -w "HTTP %{http_code} type=%{content_type} bytes=%{size_download}\n" "$u" || echo "curl failed"
+            curl -sS -m 30 -D /tmp/hdr.txt -o /tmp/out.txt -w "HTTP %{http_code} type=%{content_type} bytes=%{size_download}\n" "$u" || echo "curl failed"; grep -i "^location" /tmp/hdr.txt || true; curl -sSL -m 30 -o /tmp/fin.txt -w "FOLLOWED %{url_effective} HTTP %{http_code} type=%{content_type} bytes=%{size_download}\n" "$u" || echo "follow failed"; head -c 900 /tmp/fin.txt; echo
             head -c 900 /tmp/out.txt; echo; echo
           done
