@@ -198,7 +198,7 @@ footer a{color:inherit}
 <div class="kpis" id="h-kpis"></div>
 <div class="scroll"><table><thead><tr><th>股票</th><th class="num">股數</th><th class="num">平均成本</th><th class="num">現價</th><th class="num">現值</th><th class="num">損益（%）</th><th class="num">占比 %</th></tr></thead><tbody id="h-rows"></tbody></table></div>
 <p class="note" id="h-unp"></p>
-<details class="explain"><summary>說明</summary><div class="note">平均成本含手續費；賣出時按平均成本計算已實現損益。現價取每日更新的 ETF 市價或股票收盤價，沒有時請直接輸入。不含配息。</div></details>
+<details class="explain"><summary>說明</summary><div class="note">平均成本含手續費；賣出時按平均成本計算已實現損益。未實現損益已扣除台股的預估賣出手續費與證交稅（債券 ETF 免稅），美元與臺銀金的賣出費用不估。現價取每日更新的 ETF 市價或股票收盤價，沒有時請直接輸入。不含配息。</div></details>
 </details></section>
 <section class="card"><details class="fold"><summary><span class="fh">圖表分析</span><span class="fk" id="fk-chart"></span></summary><div id="ch-body"></div></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">新增或修改紀錄</span></summary>
@@ -241,7 +241,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-<div>資料來源：MoneyDJ、SEC（VOO）、證交所與櫃買中心｜收盤後資料，以投信公告為準，不構成投資建議。</div><div class="sub">網頁版本 2026-12-27 20:27（台北時間）</div>
+<div>資料來源：MoneyDJ、SEC（VOO）、證交所與櫃買中心｜收盤後資料，以投信公告為準，不構成投資建議。</div><div class="sub">網頁版本 2026-12-27 20:33（台北時間）</div>
 <details class="explain"><summary>資料說明</summary><div class="note">
 <p>持股與基金資料來自 MoneyDJ 全部持股，皆為各檔最新一期；VOO 持股來自 SEC N-PORT（季末申報），含息年化來自 Yahoo 調整後收盤價。股價與產業別來自證交所、櫃買中心。</p>
 <p>00981A 的 12/14、12/18 持股取自自建追蹤表。</p>
@@ -715,6 +715,8 @@ const autoFee = (shares, price) => Math.floor(shares * price * 0.001425);
 const taxRate = code => code.endsWith('B') ? 0 : code.startsWith('00') ? 0.001 : 0.003;
 const taxOf = r => r.side === 'sell' && isTW(r.code) ? Math.floor(r.shares * r.price * taxRate(r.code)) : 0;
 const feeOf = r => r.feeAuto ? autoFee(r.shares, r.price) : r.fee;
+// estimated cost of selling a Taiwan stock or ETF today: fee + transaction tax (bond ETFs exempt)
+const exitCost = (code, shares, px) => isTW(code) ? Math.floor(shares * px * 0.001425) + Math.floor(shares * px * taxRate(code)) : 0;
 function updEst() {
   const code = $('h-code').value.trim().toUpperCase(), shares = Number($('h-shares').value), price = Number($('h-price').value), side = $('h-side').value;
   if (!code || !(shares > 0) || !(price > 0)) { $('h-est').textContent = '填入代號、股數與價格後，這裡會估出手續費。'; return; }
@@ -782,8 +784,8 @@ function renderCharts(list) {
   wrap.append(lg); nodes.push(wrap);
   // gain / loss per holding; red = gain, green = loss (site convention)
   nodes.push(el('p', '各持股損益（含手續費與證交稅）', 'chsub'));
-  const maxP = Math.min(100, Math.max(10, ...priced.map(h => Math.abs((h.val - h.cost) / h.cost * 100))));
-  priced.forEach(h => { const d = h.val - h.cost, pc = d / h.cost * 100, w = Math.min(50, Math.abs(pc) / maxP * 50); // bars cap at ±100%; the label shows the real figure
+  const maxP = Math.min(100, Math.max(10, ...priced.map(h => Math.abs((h.net - h.cost) / h.cost * 100))));
+  priced.forEach(h => { const d = h.net - h.cost, pc = d / h.cost * 100, w = Math.min(50, Math.abs(pc) / maxP * 50); // bars cap at ±100%; the label shows the real figure
     const row = el('div', null, 'pl'); const trk = el('div', null, 'pltrk'); const bar = el('div', null, 'plbar');
     bar.style.width = w.toFixed(1) + '%'; bar.style.left = d >= 0 ? '50%' : (50 - w).toFixed(1) + '%'; bar.style.background = d >= 0 ? 'var(--bad)' : 'var(--ok)';
     trk.append(bar); row.append(el('span', h.code + ' ' + nameOf(h.code), 'lab'), trk, el('span', (d >= 0 ? '+' : '−') + f2(Math.abs(pc)) + '%（' + (d >= 0 ? '+' : '−') + money(Math.abs(d)) + '）', 'num'));
@@ -810,7 +812,7 @@ function renderHold() {
     h.avg = h.cost / h.shares; h.fx = !isTW(h.code) && !isGold(h.code); h.mult = h.fx ? (fxRate || 0) : 1; h.val = null;
     if (h.px == null) { nPrice++; if (!h.fx) cost += h.cost; return; }
     if (h.fx && !fxRate) { nFx++; return; }
-    h.cost *= h.mult; h.val = h.shares * h.px * h.mult; value += h.val; unreal += h.val - h.cost; costP += h.cost; cost += h.cost; });
+    h.cost *= h.mult; h.val = h.shares * h.px * h.mult; h.net = h.val - exitCost(h.code, h.shares, h.px); value += h.val; unreal += h.net - h.cost; costP += h.cost; cost += h.cost; });
   const sg = n => (n > 0 ? '+' : n < 0 ? '−' : '');
   const pctOf = (n, base) => base ? sg(n) + f2(Math.abs(n / base * 100)) + '%' : '';
   const subV = [nPrice ? '有 ' + nPrice + ' 檔沒有現價' : '', nFx ? '有 ' + nFx + ' 檔（美元）需要匯率' : ''].filter(Boolean);
@@ -832,7 +834,7 @@ function renderHold() {
       inp.addEventListener('change', () => { const v = Number(inp.value); if (v > 0) HOLD.prices[h.code] = {price: v}; else delete HOLD.prices[h.code]; holdSave(); renderHold(); });
       pTd.append(inp); }
     tr.append(pTd);
-    if (h.val != null) { const d = h.val - h.cost; tr.append(el('td', money(h.val), 'num'), el('td', sg(d) + money(Math.abs(d)) + '（' + pctOf(d, h.cost) + '）', 'num'), el('td', f2(h.val / value * 100) + '%', 'num')); }
+    if (h.val != null) { const d = h.net - h.cost; tr.append(el('td', money(h.val), 'num'), el('td', sg(d) + money(Math.abs(d)) + '（' + pctOf(d, h.cost) + '）', 'num'), el('td', f2(h.val / value * 100) + '%', 'num')); }
     else tr.append(el('td', h.fx && !fxRate && h.px != null ? '需要匯率' : '—', 'num'), el('td', '—', 'num'), el('td', '—', 'num'));
     return tr; }) : [(() => { const tr = el('tr'), td = el('td', '還沒有持股紀錄。在下方新增買進紀錄。', 'empty'); td.colSpan = 7; tr.append(td); return tr; })()]));
   renderCharts(list);
