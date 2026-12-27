@@ -7,14 +7,19 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: 讀取候選端點並列印回應
+      - name: 找出黃金價格頁實際呼叫的資料端點
         run: |
-          for u in \
-            "https://www.tpex.org.tw/openapi/v1/gold/dss411" \
-            "https://www.tpex.org.tw/openapi/v1/gold/des410" \
-            "https://www.tpex.org.tw/openapi/v1/gold/latest" \
-            "https://www.tpex.org.tw/web/gold/lateststats/gold_detail.php?stk_no=AU9901&v_type=S" ; do
-            echo "=== $u"
-            curl -sS -m 30 -D /tmp/hdr.txt -o /tmp/out.txt -w "HTTP %{http_code} type=%{content_type} bytes=%{size_download}\n" "$u" || echo "curl failed"; grep -i "^location" /tmp/hdr.txt || true; curl -sSL -m 30 -o /tmp/fin.txt -w "FOLLOWED %{url_effective} HTTP %{http_code} type=%{content_type} bytes=%{size_download}\n" "$u" || echo "follow failed"; head -c 900 /tmp/fin.txt; echo
-            head -c 900 /tmp/out.txt; echo; echo
+          curl -sSL -m 30 -o /tmp/detail.html "https://www.tpex.org.tw/zh-tw/other/gold/statistics/price/detail.html?code=AU9901&type=S"
+          echo "--- script and data URLs in the page"
+          grep -oE '(https?:)?//[^"'"'"' )]*' /tmp/detail.html | sort -u | head -40
+          grep -oE '["'"'"'][^"'"'"' ]*(api|json|csv|\.php|/gold/)[^"'"'"' ]*["'"'"']' /tmp/detail.html | sort -u | head -40
+          grep -oE 'src="[^"]*\.js[^"]*"' /tmp/detail.html | sort -u | head -20
+          echo "--- inline script hints"
+          grep -oE '.{0,80}(fetch|ajax|\$\.get|getJSON|XMLHttpRequest).{0,160}' /tmp/detail.html | head -20
+      - name: 讀取可能的 JS 檔並找資料網址
+        run: |
+          for js in $(grep -oE 'src="[^"]*\.js[^"]*"' /tmp/detail.html | sed 's/src="//; s/"$//' | head -6); do
+            case "$js" in http*) u="$js";; /*) u="https://www.tpex.org.tw$js";; *) u="https://www.tpex.org.tw/zh-tw/other/gold/statistics/price/$js";; esac
+            echo "=== $u"; curl -sSL -m 30 -o /tmp/s.js "$u" || continue
+            grep -oE '["'"'"'`][^"'"'"'`]*(api|openapi|json|\.php|/gold/)[^"'"'"'`]*["'"'"'`]' /tmp/s.js | sort -u | head -30
           done
