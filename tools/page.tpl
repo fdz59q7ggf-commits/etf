@@ -101,6 +101,7 @@ footer a{color:inherit}
 .hf label{display:flex;flex-direction:column;gap:4px;color:var(--muted);min-width:0}
 .hf input,.hf select,.pxin{font:inherit;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);min-width:0;width:100%}
 .pxin{width:96px}
+#h-rows td:first-child{white-space:nowrap}
 .pie-wrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
 .pie-wrap svg{width:150px;height:150px;flex:none}
 .legend{font-size:13px;display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 180px}
@@ -199,7 +200,6 @@ footer a{color:inherit}
 <p class="note" id="h-unp"></p>
 <details class="explain"><summary>說明</summary><div class="note">平均成本含手續費；賣出時按平均成本計算已實現損益。現價取每日更新的 ETF 市價或股票收盤價，沒有時請直接輸入。不含配息。</div></details>
 </details></section>
-<section class="card"><details class="fold"><summary><span class="fh">和網友範本比較</span><span class="fk" id="fk-cmp"></span></summary><div id="cmp-body"></div></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">圖表分析</span><span class="fk" id="fk-chart"></span></summary><div id="ch-body"></div></details></section>
 <section class="card"><details class="fold"><summary><span class="fh">新增或修改紀錄</span></summary>
 <div class="hf">
@@ -792,33 +792,6 @@ function renderCharts(list) {
   if (restI > 0) shown.push(['其他 ' + (inds.length - IT) + ' 類', restI]);
   barRows('ch-ind', shown.map(([k, v]) => ({label: k, value: v, text: f2(v / total * 100) + '%'})));
 }
-// ---- compare with the sample allocation (local records only; a difference, not advice) ----
-function renderCompare(list) {
-  const body = $('cmp-body'), A = DATA.alloc.rows; $('fk-cmp').textContent = '';
-  if (!list.length) { body.replaceChildren(el('p', '新增持股後，這裡會和網友配置範本比較每檔的占比。', 'empty')); return; }
-  const priced = list.filter(h => h.val != null), total = priced.reduce((s, h) => s + h.val, 0);
-  if (!priced.length) { body.replaceChildren(el('p', '持股都沒有現價，無法計算占比。', 'empty')); return; }
-  const act = new Map(priced.map(h => [h.code, h.val / total * 100]));
-  const unp = new Set(list.filter(h => h.val == null).map(h => h.code));
-  const rows = A.map(r => ({code: r.etf, tpl: Number(r.weight), state: r.state, act: act.get(r.etf) || 0, unp: unp.has(r.etf)}));
-  priced.filter(h => !A.some(r => r.etf === h.code)).sort((a, b) => b.val - a.val)
-    .forEach(h => rows.push({code: h.code, tpl: null, state: 'out', act: act.get(h.code), unp: false}));
-  const tb = el('tbody');
-  rows.forEach(r => {
-    const tr = el('tr'), nm = el('td', r.code + ' ' + nameOf(r.code));
-    if (r.state === 'out') nm.append(el('span', '不在範本', 'tag add'));
-    if (r.state === 'pending') nm.append(el('span', '待募集', 'tag'));
-    const diff = (r.state === 'pending' || r.unp) ? null : r.act - (r.tpl || 0);
-    tr.append(nm, el('td', r.tpl == null ? '—' : f2(r.tpl) + '%', 'num'),
-      el('td', r.state === 'pending' ? '未掛牌，不計' : r.unp ? '沒有現價' : f2(r.act) + '%', 'num'),
-      el('td', diff == null ? '—' : (Math.abs(diff) < 0.005 ? '' : diff > 0 ? '+' : '−') + f2(Math.abs(diff)), 'num'));
-    tb.append(tr); });
-  const head = el('tr'); ['股票', '範本占比', '你的占比', '差距（百分點）'].forEach((t, i) => head.append(el('th', t, i ? 'num' : '')));
-  const tbl = el('table'); const th = el('thead'); th.append(head); tbl.append(th, tb);
-  const scroll = el('div', null, 'scroll'); scroll.append(tbl);
-  const n = list.filter(h => h.val == null).length;
-  body.replaceChildren(scroll, el('p', '你的占比以有現價的持股為 100%；差距 = 你的占比 − 範本占比。這只是數字對照，不是買賣建議。' + (n ? ' 有 ' + n + ' 檔沒有現價或匯率，不計入。' : ''), 'chnote'));
-}
 function renderHold() {
   const {map} = holdCalc(HOLD.records);
   const list = [...map.values()].filter(h => h.shares > 0);
@@ -856,7 +829,6 @@ function renderHold() {
     else tr.append(el('td', h.fx && !fxRate && h.px != null ? '需要匯率' : '—', 'num'), el('td', '—', 'num'), el('td', '—', 'num'));
     return tr; }) : [(() => { const tr = el('tr'), td = el('td', '還沒有持股紀錄。在下方新增買進紀錄。', 'empty'); td.colSpan = 7; tr.append(td); return tr; })()]));
   renderCharts(list);
-  renderCompare(list);
   const recs = HOLD.records.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.ts - a.ts);
   $('fk-recs').textContent = recs.length ? recs.length + ' 筆' : '';
   $('h-recs').replaceChildren(...(recs.length ? recs.map(r => {
