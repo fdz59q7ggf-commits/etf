@@ -1,0 +1,20 @@
+name: 櫃買黃金端點測試（讀取，用完即刪）
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 讀取候選端點並列印回應
+        run: |
+          for u in \
+            "https://www.tpex.org.tw/openapi/v1/gold/dss411" \
+            "https://www.tpex.org.tw/openapi/v1/gold/des410" \
+            "https://www.tpex.org.tw/openapi/v1/gold/latest" \
+            "https://www.tpex.org.tw/web/gold/lateststats/gold_detail.php?stk_no=AU9901&v_type=S" ; do
+            echo "=== $u"
+            curl -sS -m 30 -o /tmp/out.txt -w "HTTP %{http_code} type=%{content_type} bytes=%{size_download}\n" "$u" || echo "curl failed"
+            head -c 900 /tmp/out.txt; echo; echo
+          done
