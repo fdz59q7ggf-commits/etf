@@ -123,7 +123,7 @@ footer a{color:inherit}
 #v-alloc{padding-bottom:120px}
 .modes button{white-space:nowrap}
 @media (max-width:600px){.modes button{padding:6px 9px;font-size:13px}body.alloc .chips{grid-template-columns:repeat(2,minmax(0,1fr))}
-table:has(#h-rows) thead{display:none}#h-rows{font-size:13px}#h-rows tr{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--line)}#h-rows td{border:0;padding:0;text-align:left!important;white-space:normal}#h-rows td:first-child{width:100%;font-weight:600;font-size:15px}#h-rows td[data-l]::before{content:attr(data-l) ' ';color:var(--muted);font-size:12px}#h-rows td:last-child{display:none}}
+table.stk thead{display:none}table.stk{font-size:13px}table.stk tr{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--line)}table.stk td{border:0;padding:0;text-align:left!important;white-space:normal}table.stk td:first-child{width:100%;font-weight:600;font-size:15px}table.stk td[data-l]::before{content:attr(data-l) ' ';color:var(--muted);font-size:12px}#h-rows td:last-child{display:none}}
 .chip .chk::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);display:none}
 .chip[aria-pressed="true"] .chk::after{display:block}
 .notice{margin:0;padding:10px 14px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.6}
@@ -139,6 +139,7 @@ table:has(#h-rows) thead{display:none}#h-rows{font-size:13px}#h-rows tr{display:
 <div><div class="modes" role="group" aria-label="檢視模式"><button id="m-single" aria-pressed="true">單檔檢視</button><button id="m-cmp" aria-pressed="false">多檔比較</button><button id="m-alloc" aria-pressed="false">配置範本</button><button id="m-hold" aria-pressed="false">我的持股</button></div></div>
 <div class="chips" id="chips"></div>
 <section class="card" id="ann-sec" style="margin-top:16px"><h2>含息年化報酬（3 年）一覽</h2><p class="note">各檔淨值含息報酬的三年年化，由高到低。</p><div class="hbars" id="ann-chart"></div></section>
+<section class="card" id="div-sec" style="margin-top:16px"><details class="fold"><summary><span class="fh">近期除息與領息</span><span class="fk" id="fk-div"></span></summary><p class="note">只列已公告的日期，還沒公告的不推測。金額為每股配息（元）。</p><div class="scroll"><table class="stk"><thead><tr><th>股票</th><th>除息日</th><th>領息日</th><th class="num">每股（元）</th><th>狀態</th></tr></thead><tbody id="div-rows"></tbody></table></div></details></section>
 <div class="hintrow"><p class="hint" id="hint"></p><button type="button" id="alloc-clear" class="more">清除勾選</button></div>
 
 <!-- 單檔 -->
@@ -197,7 +198,7 @@ table:has(#h-rows) thead{display:none}#h-rows{font-size:13px}#h-rows tr{display:
 <section class="card"><details class="fold"><summary><span class="fh">我的持股</span><span class="fk" id="fk-hold"></span></summary>
 <div class="ctrl" style="margin:0 0 12px"><label>美元匯率（台幣/美元）<input id="fx-rate" type="number" inputmode="decimal" step="0.001" min="0" style="width:110px"></label><label>匯率日期<input id="fx-date" type="date"></label><span class="note" id="fx-note" style="margin:0"></span></div>
 <div class="kpis" id="h-kpis"></div>
-<div class="scroll"><table><thead><tr><th>股票</th><th class="num">股數</th><th class="num">平均成本</th><th class="num">現價</th><th class="num">現值</th><th class="num">損益（%）</th><th class="num">占比 %</th></tr></thead><tbody id="h-rows"></tbody></table></div>
+<div class="scroll"><table class="stk"><thead><tr><th>股票</th><th class="num">股數</th><th class="num">平均成本</th><th class="num">現價</th><th class="num">現值</th><th class="num">損益（%）</th><th class="num">占比 %</th></tr></thead><tbody id="h-rows"></tbody></table></div>
 <p class="note" id="h-unp"></p>
 <details class="explain"><summary>說明</summary><div class="note">平均成本含手續費；賣出時按平均成本計算已實現損益。未實現損益已扣除台股的預估賣出手續費與證交稅（債券 ETF 免稅），美元與臺銀金的賣出費用不估。現價取每日更新的 ETF 市價或股票收盤價，沒有時請直接輸入。不含配息。</div></details>
 </details></section>
@@ -214,6 +215,11 @@ table:has(#h-rows) thead{display:none}#h-rows{font-size:13px}#h-rows tr{display:
 <details class="explain"><summary>手動填手續費（一般不用）</summary><div class="hf"><label>手續費（選填）<input id="h-fee" type="number" inputmode="decimal" min="0" step="any" placeholder="不填則用 0.1425%"></label></div><div class="note">預設手續費是成交金額 × 0.1425%（不足 1 元捨去），賣出另估證交稅：股票 0.3%，股票型 ETF 0.1%，債券 ETF 免徵（免徵到 2036 年 12 月 31 日）。</div></details>
 <datalist id="h-codes"></datalist>
 <div class="ctrl" style="margin:12px 0 0"><button type="button" id="h-add" class="more">新增紀錄</button><button type="button" id="h-cancel" class="more" hidden>取消修改</button><span class="note" id="h-msg" style="margin:0" aria-live="polite"></span></div>
+</details></section>
+<section class="card"><details class="fold"><summary><span class="fh">配息（依買賣紀錄估算）</span><span class="fk" id="fk-hdiv"></span></summary>
+<div class="scroll"><table class="stk"><thead><tr><th>股票</th><th>除息日</th><th>領息日</th><th class="num">股數</th><th class="num">每股（元）</th><th class="num">金額（元）</th><th>狀態</th></tr></thead><tbody id="hdiv-rows"></tbody></table></div>
+<p class="note" id="hdiv-note"></p>
+<p class="note">金額為稅前估算，未扣二代健保補充保費與匯費。只計除息日之前持有的股數：除息當天買進不算，當天賣出仍可領。本站配息資料從 2025 年初起（部分 ETF 更晚），更早買進的可能少算。</p>
 </details></section>
 <section class="card"><details class="fold"><summary><span class="fh">買賣紀錄</span><span class="fk" id="fk-recs"></span></summary>
 <div class="scroll"><table><thead><tr><th>日期</th><th>股票</th><th>買賣</th><th class="num">股數</th><th class="num">每股價格</th><th class="num">手續費</th><th class="num">證交稅</th><th></th></tr></thead><tbody id="h-recs"></tbody></table></div>
@@ -802,6 +808,49 @@ function renderCharts(list) {
   if (restI > 0) shown.push(['其他 ' + (inds.length - IT) + ' 類', restI]);
   barRows('ch-ind', shown.map(([k, v]) => ({label: k, value: v, text: f2(v / total * 100) + '%'})));
 }
+const DIV_NO = new Set(['00865B']); // bond ETF with no distributions, per the user's own holding
+// per-event dividends from the holding on each ex-date (buys on the ex-date excluded, sells on it still count)
+const holdDivs = recs => {
+  const t = today(), rows = [], note = [], early = [];
+  [...new Set(recs.map(r => r.code))].forEach(code => {
+    if (isGold(code)) { note.push(code + ' 不配息'); return; }
+    if (DIV_NO.has(code)) { note.push(code + ' 不配息'); return; }
+    const divs = (DATA.div || []).filter(d => d.etf === code).sort((a, b) => a.ex_date < b.ex_date ? -1 : 1);
+    if (!divs.length) { note.push(code + ' 無配息資料'); return; }
+    if (recs.some(r => r.code === code && r.date < divs[0].ex_date)) early.push(code);
+    divs.forEach(d => {
+      let sh = 0; recs.forEach(r => { if (r.code === code && r.date < d.ex_date) sh += r.side === 'buy' ? r.shares : -r.shares; });
+      if (sh <= 0) return;
+      const per = Number(d.amount), status = d.ex_date > t ? 'future' : d.pay_date <= t ? 'paid' : 'pending';
+      rows.push({code, ex: d.ex_date, pay: d.pay_date, sh, per, amt: sh * per, status}); });
+  });
+  rows.sort((a, b) => a.ex < b.ex ? -1 : a.ex > b.ex ? 1 : 0);
+  const sum = k => rows.filter(r => r.status === k).reduce((n, r) => n + r.amt, 0);
+  return {rows, note, early, paid: sum('paid'), pend: sum('pending'), fut: sum('future')};
+};
+const DIV_LABEL = {paid: '已領', pending: '待領（已除息）', future: '未除息（已公告）'};
+function renderHoldDivs(recs) {
+  const dv = holdDivs(recs);
+  $('hdiv-rows').replaceChildren(...(dv.rows.length ? dv.rows.map(r => { const tr = el('tr');
+    tr.append(el('td', r.code + ' ' + nameOf(r.code)), el('td', dateText(r.ex)), el('td', dateText(r.pay)), el('td', shareText(r.sh), 'num'), el('td', r.per.toFixed(4), 'num'), el('td', money(r.amt), 'num'), el('td', DIV_LABEL[r.status])); ['', '除息', '領息', '股數', '每股', '金額', ''].forEach((l, i) => { if (l) tr.children[i].dataset.l = l; }); return tr; })
+    : [(() => { const tr = el('tr'), td = el('td', '還沒有配息紀錄。', 'empty'); td.colSpan = 7; tr.append(td); return tr; })()]));
+  $('fk-hdiv').textContent = dv.paid || dv.pend ? '已領 ' + money(dv.paid) + ' 元' : '';
+  const msg = [...dv.note, ...dv.early.map(c => c + ' 買進早於本站配息資料，可能少算')];
+  $('hdiv-note').textContent = msg.length ? msg.join('；') + '。' : '';
+  return dv;
+}
+// upcoming and recent distributions across all ETFs, only announced dates
+function renderDivSec() {
+  const t = today();
+  const rows = (DATA.div || []).filter(r => r.pay_date >= t || r.ex_date >= t).sort((a, b) => a.ex_date < b.ex_date ? -1 : a.ex_date > b.ex_date ? 1 : 0);
+  const next = rows.find(r => r.ex_date >= t);
+  $('fk-div').textContent = next ? '下次除息 ' + dateText(next.ex_date) + ' ' + next.etf : '近期無已公告的除息';
+  $('div-rows').replaceChildren(...(rows.length ? rows.map(r => { const tr = el('tr');
+    tr.append(el('td', r.etf + ' ' + nameOf(r.etf)), el('td', dateText(r.ex_date)), el('td', dateText(r.pay_date)), el('td', Number(r.amount).toFixed(4), 'num'),
+      el('td', r.ex_date > t ? '未除息' : r.ex_date === t ? '今日除息' : '已除息，待領息')); ['', '除息', '領息', '每股', ''].forEach((l, i) => { if (l) tr.children[i].dataset.l = l; }); return tr; })
+    : [(() => { const tr = el('tr'), td = el('td', '近期沒有已公告的配息。', 'empty'); td.colSpan = 5; tr.append(td); return tr; })()]));
+}
+
 function renderHold() {
   const {map} = holdCalc(HOLD.records);
   const list = [...map.values()].filter(h => h.shares > 0);
@@ -817,11 +866,13 @@ function renderHold() {
   const sg = n => (n > 0 ? '+' : n < 0 ? '−' : '');
   const pctOf = (n, base) => base ? sg(n) + f2(Math.abs(n / base * 100)) + '%' : '';
   const subV = [nPrice ? '有 ' + nPrice + ' 檔沒有現價' : '', nFx ? '有 ' + nFx + ' 檔（美元）需要匯率' : ''].filter(Boolean);
+  const dv = renderHoldDivs(HOLD.records);
   $('h-kpis').replaceChildren(
     kpi('持有成本', list.length ? money(cost) + ' 元' : '—', '含手續費'),
     kpi('現值', value ? money(value) + ' 元' : '—', subV.length ? subV.join('，') + '，未計入' : '依市價、收盤或你輸入的現價'),
     kpi('未實現損益', value ? sg(unreal) + money(Math.abs(unreal)) + ' 元' : '—', pctOf(unreal, costP)),
-    kpi('已實現損益', (map.size ? sg(realized) + money(Math.abs(realized)) : '0') + ' 元', '賣出部分'));
+    kpi('已實現損益', (map.size ? sg(realized) + money(Math.abs(realized)) : '0') + ' 元', '賣出部分'),
+    kpi('含息損益（未實現＋配息）', value ? sg(unreal + dv.paid + dv.pend) + money(Math.abs(unreal + dv.paid + dv.pend)) + ' 元' : '—', '配息已領 ' + money(dv.paid) + '、待領 ' + money(dv.pend) + '（未除息不計）'));
   $('fk-hold').textContent = !list.length ? '尚無持股紀錄' : value ? '現值 ' + money(value) + ' 元' : '尚無現價或匯率，請輸入';
   $('fx-note').textContent = fxRate ? '匯率 ' + fxRate + '（' + (HOLD.fx.date || '日期未填') + '）：美元資產以此換算。美元資產的損益只反映價格變動，不含買入後的匯率變動。' : '未設定匯率，美元資產（例如 VOO）暫不計入總額。';
   const unpNames = list.filter(h => h.val == null).map(h => h.code + ' ' + nameOf(h.code));
@@ -900,6 +951,8 @@ function renderHold() {
 
 function render() {
   drawAnnOverview();
+  renderDivSec();
+  $('div-sec').hidden = st.mode === 'alloc';
   document.body.classList.toggle('is-us', st.etf === 'VOO' && st.mode === 'single');
   document.body.classList.toggle('cmp', st.mode === 'cmp');
   document.body.classList.toggle('alloc', st.mode === 'alloc');
