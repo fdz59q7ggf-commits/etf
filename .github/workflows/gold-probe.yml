@@ -7,19 +7,17 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: 找出黃金價格頁實際呼叫的資料端點
+      - name: 在頁面 JS 找黃金報價的資料網址
         run: |
-          curl -sSL -m 30 -o /tmp/detail.html "https://www.tpex.org.tw/zh-tw/other/gold/statistics/price/detail.html?code=AU9901&type=S"
-          echo "--- script and data URLs in the page"
-          grep -oE '(https?:)?//[^"'"'"' )]*' /tmp/detail.html | sort -u | head -40
-          grep -oE '["'"'"'][^"'"'"' ]*(api|json|csv|\.php|/gold/)[^"'"'"' ]*["'"'"']' /tmp/detail.html | sort -u | head -40
-          grep -oE 'src="[^"]*\.js[^"]*"' /tmp/detail.html | sort -u | head -20
-          echo "--- inline script hints"
-          grep -oE '.{0,80}(fetch|ajax|\$\.get|getJSON|XMLHttpRequest).{0,160}' /tmp/detail.html | head -20
-      - name: 讀取可能的 JS 檔並找資料網址
+          for f in global.js main.js tables.js; do
+            echo "=== $f"; curl -sSL -m 30 -o /tmp/s.js "https://www.tpex.org.tw/rsrc/js/$f" || echo fail
+            grep -oE '.{0,60}(gold|Gold|openapi|api/|\.json|\.php|statistics|/web/|ajax|getJSON|\$\.get|\$\.post).{0,120}' /tmp/s.js | head -25 | cut -c1-240
+          done
+      - name: 試驗几個候選資料網址（只讀）
         run: |
-          for js in $(grep -oE 'src="[^"]*\.js[^"]*"' /tmp/detail.html | sed 's/src="//; s/"$//' | head -6); do
-            case "$js" in http*) u="$js";; /*) u="https://www.tpex.org.tw$js";; *) u="https://www.tpex.org.tw/zh-tw/other/gold/statistics/price/$js";; esac
-            echo "=== $u"; curl -sSL -m 30 -o /tmp/s.js "$u" || continue
-            grep -oE '["'"'"'`][^"'"'"'`]*(api|openapi|json|\.php|/gold/)[^"'"'"'`]*["'"'"'`]' /tmp/s.js | sort -u | head -30
+          for u in \
+            "https://www.tpex.org.tw/zh-tw/other/gold/statistics/price/detail.json?code=AU9901" \
+            "https://www.tpex.org.tw/web/gold/lateststats/gold_detail_data.php?stk_no=AU9901&v_type=S" \
+            "https://www.tpex.org.tw/web/gold/lateststats/gold_price.php?stk_no=AU9901" ; do
+            echo "=== $u"; curl -sSL -m 30 -o /tmp/o.txt -w "HTTP %{http_code} type=%{content_type} bytes=%{size_download}\n" "$u" || echo fail; head -c 500 /tmp/o.txt; echo
           done
