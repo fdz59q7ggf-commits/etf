@@ -241,7 +241,7 @@ footer a{color:inherit}
 </main>
 
 <footer>
-<div>資料來源：MoneyDJ、SEC（VOO）、證交所與櫃買中心｜收盤後資料，以投信公告為準，不構成投資建議。</div><div class="sub">網頁版本 2026-12-27 12:16（台北時間）</div>
+<div>資料來源：MoneyDJ、SEC（VOO）、證交所與櫃買中心｜收盤後資料，以投信公告為準，不構成投資建議。</div><div class="sub">網頁版本 2026-12-27 20:16（台北時間）</div>
 <details class="explain"><summary>資料說明</summary><div class="note">
 <p>持股與基金資料來自 MoneyDJ 全部持股，皆為各檔最新一期；VOO 持股來自 SEC N-PORT（季末申報），含息年化來自 Yahoo 調整後收盤價。股價與產業別來自證交所、櫃買中心。</p>
 <p>00981A 的 12/14、12/18 持股取自自建追蹤表。</p>
@@ -694,7 +694,7 @@ const holdSave = () => { try { localStorage.setItem(HK, JSON.stringify(HOLD)); r
 const money = n => Math.round(n).toLocaleString('zh-TW');
 const shareText = n => n >= 1000 ? Math.floor(n / 1000).toLocaleString('zh-TW') + ' 張' + (n % 1000 ? ' ' + (n % 1000) + ' 股' : '') : n + ' 股';
 const dateText = d => String(d).replace(/-/g, '/');
-const nameOf = code => META[code] ? META[code].name : (holders.get(code) ? holders.get(code).name : '');
+const nameOf = code => GOLD[code] || (META[code] ? META[code].name : (holders.get(code) ? holders.get(code).name : ''));
 const latestInfo = {}; (DATA.info || []).forEach(r => { if (!latestInfo[r.etf] || r.date > latestInfo[r.etf].date) latestInfo[r.etf] = r; });
 const stockClose = {}; (DATA.stocks || []).forEach(r => { stockClose[r.code] = r; });
 const quoteOf = code => {
@@ -706,6 +706,10 @@ const quoteOf = code => {
 // fee defaults to 成交金額 × 0.1425% (rounded down to whole NT$); a typed fee overrides it per entry.
 // Securities transaction tax on sells: stocks 0.3%, stock ETFs 0.1%, bond ETFs exempt (through 2036-12-31).
 const isTW = code => /^\d/.test(code);
+// AU9901 臺銀金 (櫃買黃金現貨): quoted in NT$ per 台錢, traded in 台錢 (1 台錢 = 3.75 g); not a stock, not USD
+const GOLD = {AU9901: '臺銀金（櫃買黃金現貨）'};
+const isGold = code => !!GOLD[code];
+const qtyText = (code, n) => isGold(code) ? n + ' 台錢' : shareText(n);
 const autoFee = (shares, price) => Math.floor(shares * price * 0.001425);
 const taxRate = code => code.endsWith('B') ? 0 : code.startsWith('00') ? 0.001 : 0.003;
 const taxOf = r => r.side === 'sell' && isTW(r.code) ? Math.floor(r.shares * r.price * taxRate(r.code)) : 0;
@@ -713,6 +717,7 @@ const feeOf = r => r.feeAuto ? autoFee(r.shares, r.price) : r.fee;
 function updEst() {
   const code = $('h-code').value.trim().toUpperCase(), shares = Number($('h-shares').value), price = Number($('h-price').value), side = $('h-side').value;
   if (!code || !(shares > 0) || !(price > 0)) { $('h-est').textContent = '填入代號、股數與價格後，這裡會估出手續費。'; return; }
+  if (isGold(code)) { $('h-est').textContent = '臺銀金：數量請填台錢數（1 台錢 = 3.75 公克；1 台兩 = 10 台錢），價格請填每台錢的新台幣價。手續費估成交金額 × 0.1425%，證交稅未估（頁面未說明）。'; return; }
   if (!isTW(code)) { $('h-est').textContent = '美元資產（非台股）：價格請填美元，手續費與證交稅不自動估，預設 0，可自行填入。'; return; }
   let t = '手續費估 ' + money(autoFee(shares, price)) + ' 元（成交金額 × 0.1425%）';
   if (side === 'sell') t += '，證交稅估 ' + money(Math.floor(shares * price * taxRate(code))) + ' 元' + (code.endsWith('B') ? '（債券 ETF 免徵）' : '');
@@ -740,6 +745,7 @@ function holdDelete(r) {
 // ---- charts (drawn from local records only) ----
 const PAL = ['#c9644a', '#3b6ea5', '#b58b1b', '#7a5ea8', '#2a9d8f', '#e07a5f', '#6b6862', '#8d5524', '#4a4e69', '#9a8c98'];
 const sectorsOf = h => {
+  if (isGold(h.code)) return [['黃金現貨（無產業）', h.val]];
   if (IDS.includes(h.code)) { const rows = (DATA.sect || []).filter(r => r.etf === h.code); if (!rows.length) return [['其他 ETF（無產業資料）', h.val]];
     const d = rows.map(r => r.date).sort().pop(); return rows.filter(r => r.date === d).map(r => [r.sector, h.val * Number(r.pct) / 100]); }
   if (h.code.endsWith('B')) return [['債券 ETF（不分產業）', h.val]];
@@ -797,10 +803,10 @@ function renderHold() {
   const list = [...map.values()].filter(h => h.shares > 0);
   const fxRate = HOLD.fx ? HOLD.fx.rate : null;
   let value = 0, unreal = 0, costP = 0, cost = 0, realized = 0, nPrice = 0, nFx = 0;
-  map.forEach(h => { const fx = !isTW(h.code); realized += fx ? (fxRate ? h.realized * fxRate : 0) : h.realized; });
+  map.forEach(h => { const fx = !isTW(h.code) && !isGold(h.code); realized += fx ? (fxRate ? h.realized * fxRate : 0) : h.realized; });
   list.forEach(h => {
     h.q = quoteOf(h.code); h.px = h.q ? h.q.price : (HOLD.prices[h.code] ? Number(HOLD.prices[h.code].price) : null);
-    h.avg = h.cost / h.shares; h.fx = !isTW(h.code); h.mult = h.fx ? (fxRate || 0) : 1; h.val = null;
+    h.avg = h.cost / h.shares; h.fx = !isTW(h.code) && !isGold(h.code); h.mult = h.fx ? (fxRate || 0) : 1; h.val = null;
     if (h.px == null) { nPrice++; if (!h.fx) cost += h.cost; return; }
     if (h.fx && !fxRate) { nFx++; return; }
     h.cost *= h.mult; h.val = h.shares * h.px * h.mult; value += h.val; unreal += h.val - h.cost; costP += h.cost; cost += h.cost; });
@@ -818,7 +824,7 @@ function renderHold() {
   $('h-unp').textContent = unpNames.length ? '未計入總額：' + unpNames.join('、') + '。沒有現價的請在表格輸入現價；美元資產需要上方的匯率。資料只存在這台裝置。' : '';
   list.sort((a, b) => (b.val || 0) - (a.val || 0));
   $('h-rows').replaceChildren(...(list.length ? list.map(h => {
-    const tr = el('tr'); tr.append(el('td', h.code + ' ' + nameOf(h.code)), el('td', shareText(h.shares), 'num'), el('td', f2(h.avg), 'num'));
+    const tr = el('tr'); tr.append(el('td', h.code + ' ' + nameOf(h.code)), el('td', qtyText(h.code, h.shares), 'num'), el('td', f2(h.avg), 'num'));
     const pTd = el('td', null, 'num');
     if (h.q) pTd.append(f2(h.q.price), el('div', h.q.src + ' ' + dateText(h.q.date), 'note'));
     else { const inp = el('input'); inp.type = 'number'; inp.step = 'any'; inp.min = '0'; inp.className = 'pxin'; inp.setAttribute('aria-label', h.code + (h.fx ? ' 現價（美元）' : ' 現價')); inp.value = h.px == null ? '' : String(h.px);
@@ -835,12 +841,12 @@ function renderHold() {
     const tr = el('tr'), acts = el('td'); const ed = el('button', '編輯', 'more'), dl = el('button', '刪除', 'more');
     ed.type = 'button'; dl.type = 'button'; ed.addEventListener('click', () => holdEdit(r)); dl.addEventListener('click', () => holdDelete(r));
     acts.append(ed, dl);
-    tr.append(el('td', dateText(r.date)), el('td', r.code + ' ' + nameOf(r.code)), el('td', r.side === 'buy' ? '買進' : '賣出'), el('td', shareText(r.shares), 'num'), el('td', f2(r.price), 'num'), el('td', money(feeOf(r)) + (r.feeAuto ? ' 估' : ''), 'num'), el('td', r.side === 'sell' ? money(taxOf(r)) : '', 'num'), acts);
+    tr.append(el('td', dateText(r.date)), el('td', r.code + ' ' + nameOf(r.code)), el('td', r.side === 'buy' ? '買進' : '賣出'), el('td', qtyText(r.code, r.shares), 'num'), el('td', f2(r.price), 'num'), el('td', money(feeOf(r)) + (r.feeAuto ? ' 估' : ''), 'num'), el('td', r.side === 'sell' ? money(taxOf(r)) : '', 'num'), acts);
     return tr; }) : [(() => { const tr = el('tr'), td = el('td', '還沒有紀錄。', 'empty'); td.colSpan = 8; tr.append(td); return tr; })()]));
 }
 
 (() => {
-  const dl = $('h-codes'); IDS.forEach(id => { const o = document.createElement('option'); o.value = id; o.label = META[id].name; dl.append(o); });
+  const dl = $('h-codes'); Object.entries(GOLD).forEach(([c, n]) => { const o = document.createElement('option'); o.value = c; o.label = n; dl.append(o); }); IDS.forEach(id => { const o = document.createElement('option'); o.value = id; o.label = META[id].name; dl.append(o); });
   holders.forEach((v, code) => { if (!IDS.includes(code)) { const o = document.createElement('option'); o.value = code; o.label = v.name; dl.append(o); } });
   ['h-side', 'h-code', 'h-date', 'h-shares', 'h-price', 'h-fee'].forEach(x => $(x).addEventListener('input', updEst));
   $('fx-rate').value = HOLD.fx ? HOLD.fx.rate : ''; $('fx-date').value = HOLD.fx ? HOLD.fx.date : today();
@@ -856,7 +862,7 @@ function renderHold() {
     if (!(price > 0)) return holdMsg('請輸入每股價格。');
     if (!(fee >= 0)) return holdMsg('手續費請輸入 0 或正數。');
     const old = holdEditId ? HOLD.records.find(r => r.id === holdEditId) : null;
-    const rec = {id: holdEditId || Date.now().toString(36) + Math.random().toString(36).slice(2, 8), code, side, date, shares, price, fee, feeAuto: !typed && isTW(code), ts: old ? old.ts : Date.now()};
+    const rec = {id: holdEditId || Date.now().toString(36) + Math.random().toString(36).slice(2, 8), code, side, date, shares, price, fee, feeAuto: !typed && (isTW(code) || isGold(code)), ts: old ? old.ts : Date.now()};
     const next = holdEditId ? HOLD.records.map(r => r.id === holdEditId ? rec : r) : HOLD.records.concat([rec]);
     if (!holdCheck(next)) return;
     HOLD.records = next;
