@@ -1,0 +1,41 @@
+name: 櫃買黃金端點測試（讀取，用完即刪）
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下載 OpenAPI 目錄並搜尋黃金相關路徑
+        run: |
+          curl -sSL -m 60 -o /tmp/swagger.json -w "swagger HTTP %{http_code} bytes=%{size_download}\n" "https://www.tpex.org.tw/openapi/swagger.json" || echo fail
+          python3 - <<'PY'
+          import json,re
+          try:
+              d=json.load(open('/tmp/swagger.json',encoding='utf-8'))
+          except Exception as e:
+              print('not json', e); raise SystemExit
+          paths=list((d.get('paths') or {}).keys())
+          print('path count', len(paths))
+          hits=[p for p in paths if re.search(r'gold|Gold|黃金|spot|Spot', p)]
+          print('gold-like paths:'); [print(' ', p) for p in hits]
+          print('sample paths:'); [print(' ', p) for p in paths[:15]]
+          for p in hits[:6]:
+              print('---', p, json.dumps(d['paths'][p], ensure_ascii=False)[:400])
+          PY
+      - name: 檢查黃金頁的行內程式、表單與資料屬性
+        run: |
+          curl -sSL -m 30 -o /tmp/detail.html "https://www.tpex.org.tw/zh-tw/other/gold/statistics/price/detail.html?code=AU9901&type=S"
+          grep -oE '<form[^>]*>' /tmp/detail.html | head -5
+          grep -oE 'data-[a-zA-Z-]*="[^"]*"' /tmp/detail.html | sort -u | head -30
+          grep -oE '.{0,100}(apiUrl|apiAction|apiOption|api|url:|/www/|response=json).{0,120}' /tmp/detail.html | head -20 | cut -c1-260
+      - name: 試驗 www 路徑的 JSON 回應
+        run: |
+          for u in \
+            "https://www.tpex.org.tw/www/zh-tw/other/gold/statistics/price?response=json" \
+            "https://www.tpex.org.tw/www/zh-tw/gold/price?response=json" \
+            "https://www.tpex.org.tw/www/zh-tw/other/gold/statistics/daily?response=json" \
+            "https://www.tpex.org.tw/www/zh-tw/other/gold/statistics/price/detail?code=AU9901&response=json" ; do
+            echo "=== $u"; curl -sSL -m 30 -o /tmp/o.txt -w "HTTP %{http_code} type=%{content_type} bytes=%{size_download}\n" "$u" || echo fail; head -c 300 /tmp/o.txt; echo
+          done
