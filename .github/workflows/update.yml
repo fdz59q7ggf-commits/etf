@@ -32,6 +32,9 @@ jobs:
       - name: 更新產業別對照（失敗則沿用舊檔）
         continue-on-error: true
         run: python3 tools/update_industry.py
+      - name: 更新臺銀金現價（失敗則沿用舊價並顯示日期）
+        continue-on-error: true
+        run: python3 tools/update_gold.py
       - name: 更新 VOO（美股，非必要）
         continue-on-error: true
         run: python3 tools/update_voo.py

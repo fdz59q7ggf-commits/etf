@@ -698,6 +698,7 @@ const nameOf = code => GOLD[code] || (META[code] ? META[code].name : (holders.ge
 const latestInfo = {}; (DATA.info || []).forEach(r => { if (!latestInfo[r.etf] || r.date > latestInfo[r.etf].date) latestInfo[r.etf] = r; });
 const stockClose = {}; (DATA.stocks || []).forEach(r => { stockClose[r.code] = r; });
 const quoteOf = code => {
+  if (isGold(code)) { const g = (DATA.gold || []).find(r => r.code === code); return g && Number(g.last_price) > 0 ? {price: Number(g.last_price), date: g.date, src: '成交價'} : null; }
   const i = latestInfo[code];
   if (i && Number(i.price) > 0) return {price: Number(i.price), date: i.date, src: '市價'};
   const s = stockClose[code];
