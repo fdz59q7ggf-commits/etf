@@ -122,7 +122,8 @@ footer a{color:inherit}
 .abar .abtn{display:flex;gap:8px;flex:none}
 #v-alloc{padding-bottom:120px}
 .modes button{white-space:nowrap}
-@media (max-width:600px){.modes button{padding:6px 9px;font-size:13px}body.alloc .chips{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.modes button{padding:6px 9px;font-size:13px}body.alloc .chips{grid-template-columns:repeat(2,minmax(0,1fr))}
+table:has(#h-rows) thead{display:none}#h-rows{font-size:13px}#h-rows tr{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 0;border-bottom:1px solid var(--line)}#h-rows td{border:0;padding:0;text-align:left!important;white-space:normal}#h-rows td:first-child{width:100%;font-weight:600;font-size:15px}#h-rows td[data-l]::before{content:attr(data-l) ' ';color:var(--muted);font-size:12px}#h-rows td:last-child{display:none}}
 .chip .chk::after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);display:none}
 .chip[aria-pressed="true"] .chk::after{display:block}
 .notice{margin:0;padding:10px 14px;border-radius:10px;background:var(--soft);font-size:14px;line-height:1.6}
@@ -836,6 +837,7 @@ function renderHold() {
     tr.append(pTd);
     if (h.val != null) { const d = h.net - h.cost; tr.append(el('td', money(h.val), 'num'), el('td', sg(d) + money(Math.abs(d)) + '（' + pctOf(d, h.cost) + '）', 'num'), el('td', f2(h.val / value * 100) + '%', 'num')); }
     else tr.append(el('td', h.fx && !fxRate && h.px != null ? '需要匯率' : '—', 'num'), el('td', '—', 'num'), el('td', '—', 'num'));
+    ['股數', '平均成本', '現價', '現值', '損益', '占比'].forEach((l, i) => tr.children[i + 1].dataset.l = l); // labels for the phone layout
     return tr; }) : [(() => { const tr = el('tr'), td = el('td', '還沒有持股紀錄。在下方新增買進紀錄。', 'empty'); td.colSpan = 7; tr.append(td); return tr; })()]));
   renderCharts(list);
   const recs = HOLD.records.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : b.ts - a.ts);
