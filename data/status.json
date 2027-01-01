@@ -1,4 +1,6 @@
 {
-  "checked_at": "2027-01-02 00:06",
-  "errors": []
+  "checked_at": "2027-01-02 02:14",
+  "errors": [
+    "00878: holdings table not found"
+  ]
 }
